@@ -3,9 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CheckCircle, Cancel, Edit, Delete } from "@mui/icons-material";
-import { createClient } from "@/utils/supabase/client";
-
-const supabase = createClient();
 
 interface AdditionalOffer {
   id: string;
@@ -26,14 +23,12 @@ export default function ProtectionAndExtras() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data: additionalOffers, error } = await supabase
-          .from("AdditionalOffers")
-          .select("*");
-
-        if (error) {
-          console.error("Error fetching data:", error.message);
+        const response = await fetch("/api/offers");
+        if (!response.ok) {
+          console.error("Error fetching data:", response.status);
           return;
         }
+        const additionalOffers = await response.json();
 
         setData(additionalOffers || []);
       } catch (error) {
@@ -52,38 +47,11 @@ export default function ProtectionAndExtras() {
 
   const handleDelete = async (id: string): Promise<void> => {
     try {
-      const { data: offerData, error: fetchError } = await supabase
-        .from("AdditionalOffers")
-        .select("image_url")
-        .eq("id", id)
-        .single();
-
-      if (fetchError) throw fetchError;
-
-      if (offerData?.image_url) {
-        const encodedImagePath = offerData.image_url.split("extra-images/")[1];
-        const imagePath = decodeURIComponent(encodedImagePath);
-        console.log(imagePath);
-
-        if (imagePath) {
-          const { error: deleteError } = await supabase.storage
-            .from("extra-images")
-            .remove([imagePath]);
-
-          if (deleteError) {
-            console.error("Error deleting image from storage:", deleteError);
-          } else {
-            console.log("Image deleted successfully from storage.");
-          }
-        }
+      const response = await fetch(`/api/offers/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || "Delete failed");
       }
-
-      const { error: deleteRecordError } = await supabase
-        .from("AdditionalOffers")
-        .delete()
-        .eq("id", id);
-
-      if (deleteRecordError) throw deleteRecordError;
 
       setData((prevData) => prevData.filter((offer) => offer.id !== id));
       setShowDeleteModal(false);

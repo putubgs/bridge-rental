@@ -1,7 +1,4 @@
 import { create } from "zustand";
-import { createClient } from "@/utils/supabase/client";
-
-const supabase = createClient();
 
 interface CarStore {
   carModels: any[];
@@ -16,15 +13,16 @@ export const useCarStore = create<CarStore>((set) => ({
   carTypes: [],
   fetchCars: async () => {
     try {
-      const { data, error } = await supabase
-        .from("CarModel")
-        .select("*")
-        .order("created_at", { ascending: true });
-
-      if (error) throw error;
+      const response = await fetch("/api/cars");
+      if (!response.ok) throw new Error("Failed to fetch car data");
+      const data = await response.json();
 
       const carTypes = Array.from(
-        new Set(data?.map((car) => car.car_type).filter(Boolean)),
+        new Set(
+          (data as { car_type?: string }[])
+            .map((car) => car.car_type)
+            .filter((type): type is string => Boolean(type)),
+        ),
       );
 
       set({ carModels: data || [], carTypes });
@@ -52,21 +50,17 @@ export const useCarStore = create<CarStore>((set) => ({
     }
 
     set((state) => {
-      // Update or add the car to carModels
       const existingCarIndex = state.carModels.findIndex(
         (car) => car.car_id === updatedCar.car_id,
       );
       const updatedCarModels = [...state.carModels];
 
       if (existingCarIndex >= 0) {
-        // Update existing car
         updatedCarModels[existingCarIndex] = updatedCar;
       } else {
-        // Add new car if not found
         updatedCarModels.push(updatedCar);
       }
 
-      // Update carTypes to include the updated car's type
       const updatedCarTypes = Array.from(
         new Set(updatedCarModels.map((car) => car.car_type).filter(Boolean)),
       );

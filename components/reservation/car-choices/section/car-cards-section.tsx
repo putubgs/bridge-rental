@@ -1,4 +1,4 @@
-import Image from "next/image";
+import DbImage from "@/components/shared/db-image";
 import CarDoorIcon from "@/components/shared/icons/car-door";
 import CarLuggageIcon from "@/components/shared/icons/car-luggage";
 import CarSeatIcon from "@/components/shared/icons/car-seat";
@@ -62,10 +62,9 @@ export default function CarCardsSection({
               </div>
               <div className="z-10 h-[100px] md:h-[200px]">
                 <div className="relative h-full w-full">
-                  <Image
+                  <DbImage
                     src={car.car_image}
                     alt={car.car_model}
-                    fill
                     className="object-contain"
                   />
                 </div>

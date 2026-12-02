@@ -4,6 +4,7 @@ import { useRentDetailsStore } from "@/store/reservation-store";
 import { countDays } from "@/utils/utils";
 import { MenuItem, Select } from "@mui/material";
 import Image from "next/image";
+import DbImage from "@/components/shared/db-image";
 import { useState } from "react";
 import { AdditionalOffer } from "@/app/(client)/reservation/protection-and-extras/page";
 import useLanguageStore from "@/store/useLanguageStore";
@@ -165,11 +166,9 @@ export default function ExtrasSection({ extras }: ExtrasSectionProps) {
             >
               <div>
                 <div className="relative aspect-square w-12 sm:w-16">
-                  <Image
+                  <DbImage
                     src={image_url || "/default-extra.png"}
                     alt="Extras Icon"
-                    fill
-                    sizes="(max-width: 768px) 100vw, 90vw"
                   />
                 </div>
                 <div className="mb-5 mt-5 space-y-2 sm:mb-10 sm:mt-10">

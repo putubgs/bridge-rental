@@ -2,10 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { imageField } from "@/lib/data-url";
 import ProtectionExtraForm from "@/components/admin-dashboard/protection-and-extras/pe-crud-form";
-
-const supabase = createClient();
 
 export default function AddNewOffer() {
   const router = useRouter();
@@ -29,54 +27,24 @@ export default function AddNewOffer() {
   const handleFormSubmit = async (formData: typeof offerData) => {
     try {
 
-      let imageUrl = null;
-
-      if (formData.offerImage instanceof File) {
-        const { data: existingImage, error: checkError } =
-          await supabase.storage.from("extra-images").list("additional-offers", {
-            search: formData.offerImage.name,
-          });
-
-        if (checkError) throw checkError;
-
-        if (existingImage && existingImage.length > 0) {
-          const { data: publicUrlData } = supabase.storage
-            .from("extra-images")
-            .getPublicUrl(`additional-offers/${formData.offerImage.name}`);
-          imageUrl = publicUrlData.publicUrl;
-        } else {
-          const { data, error: uploadError } = await supabase.storage
-            .from("extra-images")
-            .upload(
-              `additional-offers/${formData.offerImage.name}`,
-              formData.offerImage
-            );
-
-          if (uploadError) throw uploadError;
-
-          const { data: publicUrlData } = supabase.storage
-            .from("extra-images")
-            .getPublicUrl(`additional-offers/${formData.offerImage.name}`);
-          imageUrl = publicUrlData.publicUrl;
-        }
-      } else if (typeof formData.offerImage === "string") {
-        imageUrl = formData.offerImage;
-      }
-
       const newOfferData = {
         offer_name: formData.offerDetail,
         price: parseFloat(formData.price),
         type: formData.type,
         availability: formData.availability === "Available",
         description: formData.description,
-        image_url: imageUrl,
+        image_url: await imageField(formData.offerImage),
       };
 
-      const { error: insertError } = await supabase
-        .from("AdditionalOffers")
-        .insert([newOfferData]);
-
-      if (insertError) throw insertError;
+      const response = await fetch("/api/offers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newOfferData),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || "Insert failed");
+      }
 
       alert("Offer added successfully!");
       router.push("/admin-dashboard/protection-and-extras/");

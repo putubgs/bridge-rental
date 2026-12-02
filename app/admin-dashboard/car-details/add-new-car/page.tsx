@@ -3,10 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import CarForm from "@/components/admin-dashboard/car-details/car-crud-form";
-import { createClient } from "@/utils/supabase/client";
+import { imageField } from "@/lib/data-url";
 import { useCarStore } from "@/store/car-store";
-
-const supabase = createClient();
 
 export default function AddNewCar() {
   const router = useRouter();
@@ -41,40 +39,6 @@ export default function AddNewCar() {
         return;
       }
 
-      let imageUrl = null;
-
-      if (formData.vehicleImage instanceof File) {
-        const { data: existingImage, error: checkError } =
-          await supabase.storage.from("car-images").list("cars", {
-            search: formData.vehicleImage.name,
-          });
-
-        if (checkError) throw checkError;
-
-        if (existingImage && existingImage.length > 0) {
-          const { data: publicUrlData } = supabase.storage
-            .from("car-images")
-            .getPublicUrl(`cars/${formData.vehicleImage.name}`);
-          imageUrl = publicUrlData.publicUrl;
-        } else {
-          const { data, error: uploadError } = await supabase.storage
-            .from("car-images")
-            .upload(
-              `cars/${formData.vehicleImage.name}`,
-              formData.vehicleImage,
-            );
-
-          if (uploadError) throw uploadError;
-
-          const { data: publicUrlData } = supabase.storage
-            .from("car-images")
-            .getPublicUrl(`cars/${formData.vehicleImage.name}`);
-          imageUrl = publicUrlData.publicUrl;
-        }
-      } else if (typeof formData.vehicleImage === "string") {
-        imageUrl = formData.vehicleImage;
-      }
-
       const newCarData = {
         car_model: formData.carModel,
         car_type: formData.carType,
@@ -85,16 +49,16 @@ export default function AddNewCar() {
         grab_and_drive: parseFloat(formData.grabAndDrive) || 0,
         complete_fee_rate: parseFloat(formData.completeFeeRate) || 0,
         packed_to_the_brim: parseFloat(formData.packedToTheBrim) || 0,
-        car_image: imageUrl,
+        car_image: await imageField(formData.vehicleImage),
       };
 
-      const { error: insertError, data: insertedData } = await supabase
-        .from("CarModel")
-        .insert([newCarData])
-        .select()
-        .single();
-
-      if (insertError) throw insertError;
+      const response = await fetch("/api/cars", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newCarData),
+      });
+      const insertedData = await response.json();
+      if (!response.ok) throw new Error(insertedData.error || "Insert failed");
 
       useCarStore.getState().addCar(insertedData);
 

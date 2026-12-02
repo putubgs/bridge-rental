@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import DbImage from "@/components/shared/db-image";
 import { useEffect, useState, useMemo } from "react";
 import CarDoorIcon from "@/components/shared/icons/car-door";
 import CarSeatIcon from "@/components/shared/icons/car-seat";
@@ -10,11 +10,8 @@ import { useRentDetailsStore } from "@/store/reservation-store";
 import dayjs from "dayjs";
 import { useRouter } from "next/navigation";
 import { BundleType } from "@/lib/enums";
-import { createClient } from "@/utils/supabase/client";
 import { useCarStore } from "@/store/car-store";
 import useLanguageStore from "@/store/useLanguageStore";
-
-const supabase = createClient();
 
 interface Translations {
   carTypes: Record<string, string>;
@@ -168,10 +165,9 @@ export default function CarBundle() {
         >
           <div className="z-10 h-[200px]">
             <div className="relative h-full w-3/4">
-              <Image
+              <DbImage
                 src={car.car_image}
                 alt={car.car_model}
-                fill
                 className="object-contain"
                 style={{ transform: isRTL ? "scaleX(1)" : "scaleX(-1)" }}
               />

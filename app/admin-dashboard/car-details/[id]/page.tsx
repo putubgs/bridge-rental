@@ -3,10 +3,8 @@
 import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import CarForm from "@/components/admin-dashboard/car-details/car-crud-form";
-import { createClient } from "@/utils/supabase/client";
+import { imageField } from "@/lib/data-url";
 import { useCarStore } from "@/store/car-store";
-
-const supabase = createClient();
 
 export default function EditCar() {
   const router = useRouter();
@@ -45,13 +43,9 @@ export default function EditCar() {
 
   const fetchCarData = async (carId: string) => {
     try {
-      const { data, error } = await supabase
-        .from("CarModel")
-        .select("*")
-        .eq("car_id", carId)
-        .single();
-
-      if (error) throw error;
+      const response = await fetch(`/api/cars/${carId}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Fetch failed");
 
       setCarData({
         carModel: data.car_model,
@@ -75,70 +69,10 @@ export default function EditCar() {
     console.log("Submitted Data:", formData);
   
     try {
-      let imageUrl = formData.vehicleImage;
-  
-      const { data: currentCarData, error: fetchError } = await supabase
-        .from("CarModel")
-        .select("car_image")
-        .eq("car_id", carId)
-        .single();
-  
-      if (fetchError) throw fetchError;
-  
-      const oldImageUrl = currentCarData?.car_image;
-  
-      if (formData.vehicleImage instanceof File) {
-        const { data: storageData, error: uploadError } = await supabase.storage
-          .from("car-images")
-          .upload(`cars/${formData.vehicleImage.name}`, formData.vehicleImage, {
-            cacheControl: "3600",
-            upsert: true,
-          });
-  
-        if (uploadError) {
-          throw new Error("Image upload failed: " + uploadError.message);
-        }
-  
-        const { data: publicUrlData } = supabase.storage
-          .from("car-images")
-          .getPublicUrl(`cars/${formData.vehicleImage.name}`);
-        imageUrl = publicUrlData?.publicUrl || null;
-  
-        console.log("New image uploaded successfully:", imageUrl);
-      }
-  
-      if (oldImageUrl && oldImageUrl !== imageUrl) {
-        const { data: otherUses, error: checkError } = await supabase
-          .from("CarModel")
-          .select("car_image")
-          .neq("car_id", carId)
-          .eq("car_image", oldImageUrl);
-  
-        if (checkError) throw checkError;
-  
-        if (!otherUses || otherUses.length === 0) {
-          const encodedOldImagePath = oldImageUrl.split("car-images/")[1];
-          const oldImagePath = decodeURIComponent(encodedOldImagePath);
-  
-          if (oldImagePath) {
-            const { error: deleteError } = await supabase.storage
-              .from("car-images")
-              .remove([oldImagePath]);
-  
-            if (deleteError) {
-              console.error("Error deleting old image from storage:", deleteError);
-            } else {
-              console.log("Old image deleted successfully from storage.");
-            }
-          }
-        } else {
-          console.log("Old image is still in use by other data. Not deleting.");
-        }
-      }
-  
-      const { data: updatedCar, error: updateError } = await supabase
-        .from("CarModel")
-        .update({
+      const response = await fetch(`/api/cars/${carId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           car_model: formData.carModel,
           car_type: formData.carType,
           availability: formData.availability === "Available",
@@ -148,14 +82,12 @@ export default function EditCar() {
           grab_and_drive: parseFloat(formData.grabAndDrive),
           complete_fee_rate: parseFloat(formData.completeFeeRate),
           packed_to_the_brim: parseFloat(formData.packedToTheBrim),
-          car_image: imageUrl,
-        })
-        .eq("car_id", carId)
-        .select()
-        .single();
-  
-      if (updateError) {
-        throw new Error("Failed to update car data: " + updateError.message);
+          car_image: await imageField(formData.vehicleImage),
+        }),
+      });
+      const updatedCar = await response.json();
+      if (!response.ok) {
+        throw new Error(updatedCar.error || "Failed to update car data");
       }
   
       useCarStore.getState().updateCar(updatedCar);

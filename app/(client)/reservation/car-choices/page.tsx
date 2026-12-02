@@ -7,12 +7,9 @@ import CarCardsSection from "@/components/reservation/car-choices/section/car-ca
 import InfoSection from "@/components/reservation/car-choices/section/info-section";
 import { ICarModel } from "@/lib/types";
 import { useRentDetailsStore } from "@/store/reservation-store";
-import { createClient } from "@/utils/supabase/client";
 import { useCarStore } from "@/store/car-store";
 import useLanguageStore from "@/store/useLanguageStore";
 import LoadingSpinner from "@/components/shared/loading-spinner";
-
-const supabase = createClient();
 
 interface Translations {
   carTypes: Record<string, string>;

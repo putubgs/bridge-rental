@@ -3,10 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CheckCircle, Cancel, Edit, Delete } from "@mui/icons-material";
-import { createClient } from "@/utils/supabase/client";
 import { useCarStore } from "@/store/car-store";
-
-const supabase = createClient();
 
 export default function CarDetails() {
   const router = useRouter();
@@ -36,37 +33,11 @@ export default function CarDetails() {
 
   const handleDelete = async (id: string): Promise<void> => {
     try {
-      const { data: carData, error: fetchError } = await supabase
-        .from("CarModel")
-        .select("car_image")
-        .eq("car_id", id)
-        .single();
-
-      if (fetchError) throw fetchError;
-
-      if (carData?.car_image) {
-        const encodedImagePath = carData.car_image.split("car-images/")[1];
-        const imagePath = decodeURIComponent(encodedImagePath);
-
-        if (imagePath) {
-          const { error: deleteError } = await supabase.storage
-            .from("car-images")
-            .remove([imagePath]);
-
-          if (deleteError) {
-            console.error("Error deleting image from storage:", deleteError);
-          } else {
-            console.log("Image deleted successfully from storage.");
-          }
-        }
+      const response = await fetch(`/api/cars/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || "Delete failed");
       }
-
-      const { error: deleteRecordError } = await supabase
-        .from("CarModel")
-        .delete()
-        .eq("car_id", id);
-
-      if (deleteRecordError) throw deleteRecordError;
 
       await fetchCars();
 

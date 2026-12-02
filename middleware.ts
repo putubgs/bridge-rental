@@ -1,5 +1,4 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { updateSession } from "@/utils/supabase/middleware";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

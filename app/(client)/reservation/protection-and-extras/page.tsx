@@ -5,11 +5,8 @@ import ProtectionsSection from "@/components/reservation/protection-and-extras/s
 import { ChevronLeftIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { createClient } from "@/utils/supabase/client";
 import { useRentDetailsStore } from "@/store/reservation-store";
 import useLanguageStore from "@/store/useLanguageStore";
-
-const supabase = createClient();
 
 export interface AdditionalOffer {
   id: string;
@@ -38,11 +35,9 @@ export default function ProtectionAndExtras() {
   useEffect(() => {
     const fetchAdditionalOffers = async () => {
       try {
-        const { data, error } = await supabase
-          .from("AdditionalOffers")
-          .select("*");
-
-        if (error) throw error;
+        const response = await fetch("/api/offers");
+        if (!response.ok) throw new Error("Could not load offers");
+        const data = await response.json();
 
         const protectionsData = data.filter(
           (item: AdditionalOffer) =>

@@ -9,7 +9,7 @@ import { BundleType } from "@/lib/enums";
 import { useRentDetailsStore } from "@/store/reservation-store";
 import { countDays } from "@/utils/utils";
 import { CheckIcon } from "lucide-react";
-import Image from "next/image";
+import DbImage from "@/components/shared/db-image";
 import { useCarStore } from "@/store/car-store";
 
 interface AdditionalOffer {
@@ -118,10 +118,9 @@ export default function ReviewSection() {
               </p>
             </div>
             <div className="relative aspect-video w-full sm:w-full lg:w-1/2">
-              <Image
+              <DbImage
                 src={car.car_image}
                 alt={car.car_model}
-                fill
                 className="object-contain"
                 style={{ transform: "scaleX(-1)" }}
               />

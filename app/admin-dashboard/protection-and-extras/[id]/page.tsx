@@ -2,10 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { imageField } from "@/lib/data-url";
 import ProtectionExtraForm from "@/components/admin-dashboard/protection-and-extras/pe-crud-form";
-
-const supabase = createClient();
 
 export default function EditOffer() {
   const router = useRouter();
@@ -36,13 +34,9 @@ export default function EditOffer() {
       }
 
       try {
-        const { data, error } = await supabase
-          .from("AdditionalOffers")
-          .select("*")
-          .eq("id", offerId)
-          .single();
-
-        if (error) throw error;
+        const response = await fetch(`/api/offers/${offerId}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Fetch failed");
 
         setOfferData({
           offerDetail: data.offer_name || "",
@@ -71,45 +65,22 @@ export default function EditOffer() {
     console.log("Submitted Data:", formData);
 
     try {
-      let imageUrl = formData.offerImage;
-
-      if (formData.offerImage instanceof File) {
-        const { data: storageData, error: uploadError } = await supabase.storage
-          .from("additional-offers")
-          .upload(`offers/${formData.offerImage.name}`, formData.offerImage, {
-            cacheControl: "3600",
-            upsert: true,
-          });
-
-        if (uploadError) {
-          throw new Error("Image upload failed: " + uploadError.message);
-        }
-
-        const { data: publicUrlData } = supabase.storage
-          .from("additional-offers")
-          .getPublicUrl(`offers/${formData.offerImage.name}`);
-        imageUrl = publicUrlData?.publicUrl || null;
-
-        console.log("New image uploaded successfully:", imageUrl);
-      }
-
-      const { data: updatedOffer, error: updateError } = await supabase
-        .from("AdditionalOffers")
-        .update({
+      const response = await fetch(`/api/offers/${offerId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           offer_name: formData.offerDetail,
           price: parseFloat(formData.price),
           type:
             formData.type === "Extras (Baby Seats)" ? "Extras" : formData.type,
           availability: formData.availability === "Available",
           description: formData.description,
-          image_url: imageUrl,
-        })
-        .eq("id", offerId)
-        .select()
-        .single();
-
-      if (updateError) {
-        throw new Error("Failed to update offer: " + updateError.message);
+          image_url: await imageField(formData.offerImage),
+        }),
+      });
+      const updatedOffer = await response.json();
+      if (!response.ok) {
+        throw new Error(updatedOffer.error || "Failed to update offer");
       }
 
       console.log("Offer updated successfully:", updatedOffer);

@@ -3,7 +3,7 @@
 import { useRentDetailsStore } from "@/store/reservation-store";
 import { countDays } from "@/utils/utils";
 import { CheckIcon } from "lucide-react";
-import Image from "next/image";
+import DbImage from "@/components/shared/db-image";
 import useLanguageStore from "@/store/useLanguageStore";
 import { useMemo } from "react";
 
@@ -99,11 +99,9 @@ export default function ProtectionsSection({
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
                   <div className="relative aspect-square w-14">
-                    <Image
+                    <DbImage
                       src={image_url || "/default-protection.png"}
                       alt="Protection Icon"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 90vw"
                       className="object-contain"
                     />
                   </div>

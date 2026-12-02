@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    serverComponentsExternalPackages: ["@sendgrid/mail"],
+    serverComponentsExternalPackages: ["@sendgrid/mail", "pg"],
   },
   async redirects() {
     return [
@@ -11,15 +11,6 @@ const nextConfig = {
         permanent: true,
       },
     ];
-  },
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "extqsiwpgezjktqwycir.supabase.co",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
   },
 };
 

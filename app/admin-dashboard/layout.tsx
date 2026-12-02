@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
-import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 
 export default function AdminLayout({
@@ -107,40 +106,6 @@ export default function AdminLayout({
               }`}
             >
               Protection and Extras
-            </p>
-          </div>
-
-          <div
-            onClick={() => router.push("/admin-dashboard/homepage-image")}
-            className={`flex cursor-pointer items-center gap-3 rounded-md p-2 ${
-              isActive("/admin-dashboard/homepage-image")
-                ? "bg-[#5E8EFF] text-white"
-                : "hover:outline hover:outline-2 hover:outline-gray-300"
-            }`}
-          >
-            <div
-              className={`rounded-md p-1 ${
-                isActive("/admin-dashboard/homepage-image")
-                  ? "bg-white"
-                  : "bg-[#F5F5F5]"
-              }`}
-            >
-              <ImageOutlinedIcon
-                sx={{
-                  color: isActive("/admin-dashboard/homepage-image")
-                    ? "#5E8EFF"
-                    : "#9A9A9A",
-                }}
-              />
-            </div>
-            <p
-              className={`whitespace-nowrap ${
-                isActive("/admin-dashboard/homepage-image")
-                  ? "text-white"
-                  : "text-[#707070]"
-              }`}
-            >
-              Homepage Image
             </p>
           </div>
         </div>

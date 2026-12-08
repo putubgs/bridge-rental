@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { imageField } from "@/lib/data-url";
 import ProtectionExtraForm from "@/components/admin-dashboard/protection-and-extras/pe-crud-form";
 
 export default function EditOffer() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const readOnly = searchParams.get("readonly") === "1";
   const { id } = useParams();
   const offerId = Array.isArray(id) ? id[0] : id;
   const [offerData, setOfferData] = useState<{
@@ -98,11 +100,13 @@ export default function EditOffer() {
 
   return (
     <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">
-      <div className="text-[24px]">Edit Offer</div>
+      <div className="text-[24px]">{readOnly ? "View Offer" : "Edit Offer"}</div>
       <div className="flex w-full gap-6 rounded-md bg-white p-8">
         <ProtectionExtraForm
           initialValues={offerData}
           onSubmit={handleFormSubmit}
+          readOnly={readOnly}
+          onClose={() => router.push("/admin-dashboard/protection-and-extras")}
         />
       </div>
     </div>

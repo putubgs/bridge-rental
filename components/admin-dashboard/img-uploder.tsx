@@ -7,12 +7,14 @@ interface ImageUploaderProps {
   error?: string;
   onFileChange: (file: File | null) => void;
   initialImage?: string | null;
+  readOnly?: boolean;
 }
 
 export default function ImageUploader({
   error,
   onFileChange,
   initialImage,
+  readOnly = false,
 }: ImageUploaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -59,12 +61,14 @@ export default function ImageUploader({
   return (
     <div className="flex h-full w-full flex-col gap-2">
       <div
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onClick={removeFile}
-        className={`relative flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border px-5 py-3 text-sm text-gray-800 outline-none ${
-          file || preview ? "bg-cover bg-center" : ""
-        } ${error ? "border-red-500" : "border-gray-300"}`}
+        onDrop={readOnly ? undefined : handleDrop}
+        onDragOver={readOnly ? undefined : handleDragOver}
+        onClick={readOnly ? undefined : removeFile}
+        className={`relative flex h-full w-full flex-col items-center justify-center gap-2 rounded-md border px-5 py-3 text-sm text-gray-800 outline-none ${
+          readOnly ? "cursor-default" : "cursor-pointer"
+        } ${file || preview ? "bg-cover bg-center" : ""} ${
+          error ? "border-red-500" : "border-gray-300"
+        }`}
         style={
           preview
             ? {
@@ -75,9 +79,13 @@ export default function ImageUploader({
         }
       >
         {file || preview ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-center text-white opacity-0 transition-opacity hover:opacity-100">
-            <p className="text-lg font-medium">Tap to Remove</p>
-          </div>
+          readOnly ? null : (
+            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-center text-white opacity-0 transition-opacity hover:opacity-100">
+              <p className="text-lg font-medium">Tap to Remove</p>
+            </div>
+          )
+        ) : readOnly ? (
+          <p className="text-center text-[#BBBBBB]">No image</p>
         ) : (
           <>
             <Image

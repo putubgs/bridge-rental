@@ -18,9 +18,16 @@ interface CarFormProps {
     vehicleImage?: string | File | null;
   };
   onSubmit: (formData: CarFormProps["initialValues"]) => void;
+  readOnly?: boolean;
+  onClose?: () => void;
 }
 
-export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
+export default function CarForm({
+  initialValues,
+  onSubmit,
+  readOnly = false,
+  onClose,
+}: CarFormProps) {
   const [formValues, setFormValues] = useState(initialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -59,6 +66,7 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (readOnly) return;
 
     const validationErrors: Record<string, string> = {};
 
@@ -94,7 +102,12 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
   };
 
   return (
-    <form className="relative flex w-full gap-6" onSubmit={handleSubmit}>
+    <form
+      className={`relative flex w-full gap-6 ${
+        readOnly ? "[&_input]:bg-gray-50 [&_select]:bg-gray-50" : ""
+      }`}
+      onSubmit={handleSubmit}
+    >
       {/* Car Info - 40% */}
       <div className="flex w-[40%] flex-col gap-4">
         <p className="text-[20px]">Car Info</p>
@@ -110,6 +123,7 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
                 placeholder="Car Model : "
                 value={getInputValue(formValues.carModel)}
                 onChange={handleChange}
+                readOnly={readOnly}
               />
               {errors.carModel && (
                 <p className="mt-1 text-xs text-red-500">{errors.carModel}</p>
@@ -125,7 +139,10 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
                 placeholder="Car Type"
                 value={formValues.carType}
                 onChange={handleChange}
-                onFocus={() => setShowSuggestions(true)}
+                readOnly={readOnly}
+                onFocus={() => {
+                  if (!readOnly) setShowSuggestions(true);
+                }}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
                 autoComplete="off"
               />
@@ -154,6 +171,7 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
                 }`}
                 value={formValues.availability}
                 onChange={handleChange}
+                disabled={readOnly}
               >
                 <option value="Available">Available</option>
                 <option value="Not Available">Not Available</option>
@@ -195,6 +213,7 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
                     formValues[field as keyof typeof formValues],
                   )}
                   onChange={handleChange}
+                  readOnly={readOnly}
                 />
                 {errors[field] && (
                   <p className="mt-1 text-xs text-red-500">{errors[field]}</p>
@@ -223,6 +242,7 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
                     formValues[field as keyof typeof formValues],
                   )}
                   onChange={handleChange}
+                  readOnly={readOnly}
                 />
                 {errors[field] && (
                   <p className="mt-1 text-xs text-red-500">{errors[field]}</p>
@@ -240,17 +260,27 @@ export default function CarForm({ initialValues, onSubmit }: CarFormProps) {
           error={errors.vehicleImage}
           onFileChange={handleImageChange}
           initialImage={formValues.vehicleImage as string}
+          readOnly={readOnly}
         />
       </div>
 
-      {/* Save Button */}
       <div className="flex w-[5%] items-center justify-center">
-        <button
-          type="submit"
-          className="w-full rounded-md bg-[#5E8EFF] p-3 text-white"
-        >
-          Save
-        </button>
+        {readOnly ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-md bg-gray-300 p-3 text-gray-700"
+          >
+            Close
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="w-full rounded-md bg-[#5E8EFF] p-3 text-white"
+          >
+            Save
+          </button>
+        )}
       </div>
     </form>
   );

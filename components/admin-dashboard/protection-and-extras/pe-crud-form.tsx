@@ -13,11 +13,15 @@ interface ProtectionExtraFormProps {
     offerImage?: string | File | null;
   };
   onSubmit: (formData: ProtectionExtraFormProps["initialValues"]) => void;
+  readOnly?: boolean;
+  onClose?: () => void;
 }
 
 export default function ProtectionExtraForm({
   initialValues,
   onSubmit,
+  readOnly = false,
+  onClose,
 }: ProtectionExtraFormProps) {
   const [formValues, setFormValues] = useState({
     ...initialValues,
@@ -91,6 +95,7 @@ export default function ProtectionExtraForm({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (readOnly) return;
 
     const validationErrors: Record<string, string> = {};
 
@@ -124,7 +129,12 @@ export default function ProtectionExtraForm({
   const isExtrasBabySeats = formValues.type === "Extras (Baby Seats)";
 
   return (
-    <form className="relative flex w-full gap-6" onSubmit={handleSubmit}>
+    <form
+      className={`relative flex w-full gap-6 ${
+        readOnly ? "[&_input]:bg-gray-50 [&_select]:bg-gray-50 [&_textarea]:bg-gray-50" : ""
+      }`}
+      onSubmit={handleSubmit}
+    >
       {/* Image Uploader */}
       <div className="flex h-full w-[20%] flex-col gap-4">
         <p className="text-[20px]">Icon Image</p>
@@ -137,6 +147,7 @@ export default function ProtectionExtraForm({
                 ? null
                 : (formValues.offerImage as string | null)
             }
+            readOnly={readOnly}
           />
           {isExtrasBabySeats && (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-200 bg-opacity-70 text-gray-500">
@@ -160,6 +171,7 @@ export default function ProtectionExtraForm({
               placeholder="Offer Detail : "
               value={formValues.offerDetail}
               onChange={handleChange}
+              readOnly={readOnly}
             />
             {errors.offerDetail && (
               <p className="mt-1 text-xs text-red-500">{errors.offerDetail}</p>
@@ -176,6 +188,7 @@ export default function ProtectionExtraForm({
               placeholder="Price : "
               value={formValues.price}
               onChange={handleChange}
+              readOnly={readOnly}
             />
             {errors.price && (
               <p className="mt-1 text-xs text-red-500">{errors.price}</p>
@@ -190,6 +203,7 @@ export default function ProtectionExtraForm({
               }`}
               value={formValues.type}
               onChange={handleChange}
+              disabled={readOnly}
             >
               <option value="Protection">Protection</option>
               <option value="Extras">Extras</option>
@@ -224,6 +238,7 @@ export default function ProtectionExtraForm({
               }`}
               value={formValues.availability}
               onChange={handleChange}
+              disabled={readOnly}
             >
               <option value="Available">Available</option>
               <option value="Not Available">Not Available</option>
@@ -263,6 +278,7 @@ export default function ProtectionExtraForm({
             value={formValues.description}
             onChange={handleChange}
             placeholder="Enter details..."
+            readOnly={readOnly}
             disabled={isExtrasBabySeats}
           ></textarea>
           {isExtrasBabySeats && (
@@ -278,12 +294,22 @@ export default function ProtectionExtraForm({
 
       {/* Save Button */}
       <div className="flex w-[5%] items-center justify-center pt-10">
-        <button
-          type="submit"
-          className="w-full resize-none rounded-md bg-[#5E8EFF] p-3 text-white"
-        >
-          Save
-        </button>
+        {readOnly ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-md bg-gray-300 p-3 text-gray-700"
+          >
+            Close
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="w-full resize-none rounded-md bg-[#5E8EFF] p-3 text-white"
+          >
+            Save
+          </button>
+        )}
       </div>
     </form>
   );

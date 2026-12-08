@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import CarForm from "@/components/admin-dashboard/car-details/car-crud-form";
 import { imageField } from "@/lib/data-url";
@@ -8,6 +8,8 @@ import { useCarStore } from "@/store/car-store";
 
 export default function EditCar() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const readOnly = searchParams.get("readonly") === "1";
   const { id } = useParams();
   const [carData, setCarData] = useState<{
     carModel: string;
@@ -108,9 +110,16 @@ export default function EditCar() {
 
   return (
     <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">
-      <div className="text-[24px]">Edit Vehicle Categories</div>
+      <div className="text-[24px]">
+        {readOnly ? "View Vehicle Categories" : "Edit Vehicle Categories"}
+      </div>
       <div className="flex w-full gap-6 rounded-md bg-white p-8">
-        <CarForm initialValues={carData} onSubmit={handleFormSubmit} />
+        <CarForm
+          initialValues={carData}
+          onSubmit={handleFormSubmit}
+          readOnly={readOnly}
+          onClose={() => router.push("/admin-dashboard/car-details")}
+        />
       </div>
     </div>
   );

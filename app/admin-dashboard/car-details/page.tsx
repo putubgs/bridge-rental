@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { CheckCircle, Cancel, Edit, Delete } from "@mui/icons-material";
+import { CheckCircle, Cancel, Edit, Delete, Visibility } from "@mui/icons-material";
 import { useCarStore } from "@/store/car-store";
 
 export default function CarDetails() {
@@ -136,6 +136,18 @@ export default function CarDetails() {
                 <td className="px-6 py-4">{car.passengers}</td>
                 <td className="px-6 py-4">{car.luggage}</td>
                 <td className="flex gap-2 px-6 py-4">
+                  <button
+                    type="button"
+                    aria-label="View car"
+                    onClick={() =>
+                      router.push(
+                        `/admin-dashboard/car-details/${car.car_id}?readonly=1`,
+                      )
+                    }
+                    className="flex cursor-pointer items-center rounded-md bg-gray-600 p-1 text-white hover:bg-gray-700"
+                  >
+                    <Visibility fontSize="small" />
+                  </button>
                   <button
                     onClick={() => handleEdit(car.car_id)}
                     className="flex cursor-pointer items-center rounded-md bg-blue-600 p-1 text-white hover:bg-blue-700"

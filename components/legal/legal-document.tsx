@@ -41,28 +41,61 @@ function Title({ text }: { text: string }) {
   );
 }
 
-function Parts({ parts }: { parts: Inline[] }) {
+function scrollToSection(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const scroller = target.closest("[data-legal-scroll]");
+  if (scroller instanceof HTMLElement) {
+    const top =
+      target.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top +
+      scroller.scrollTop -
+      16;
+    scroller.scrollTo({ top, behavior: "smooth" });
+    return;
+  }
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function Parts({
+  parts,
+  onInternalLink,
+}: {
+  parts: Inline[];
+  onInternalLink?: (href: string) => void;
+}) {
   return (
     <>
       {parts.map((part, index) =>
         typeof part === "string" ? (
           <span key={index}>{part}</span>
-        ) : part.external ? (
-          <a
-            key={index}
-            href={part.href}
-            className="text-blue-600 hover:underline"
-          >
-            {part.label}
-          </a>
+        ) : part.external || !onInternalLink ? (
+          part.external ? (
+            <a
+              key={index}
+              href={part.href}
+              className="text-blue-600 hover:underline"
+            >
+              {part.label}
+            </a>
+          ) : (
+            <Link
+              key={index}
+              href={part.href}
+              className="text-blue-600 hover:underline"
+            >
+              {part.label}
+            </Link>
+          )
         ) : (
-          <Link
+          <button
             key={index}
-            href={part.href}
+            type="button"
             className="text-blue-600 hover:underline"
+            onClick={() => onInternalLink(part.href)}
           >
             {part.label}
-          </Link>
+          </button>
         ),
       )}
     </>
@@ -97,6 +130,100 @@ function ContactBox({
   );
 }
 
+export function LegalArticle({
+  copy,
+  idPrefix = "",
+  onInternalLink,
+  titleClassName = "mb-8 text-4xl font-bold text-black",
+}: {
+  copy: LegalCopy;
+  idPrefix?: string;
+  onInternalLink?: (href: string) => void;
+  titleClassName?: string;
+}) {
+  const sectionId = (id: string) => `${idPrefix}${id}`;
+
+  return (
+    <>
+      <h1 className={titleClassName}>
+        <Title text={copy.title} />
+      </h1>
+
+      <div className="space-y-6 text-gray-700">
+        <section>
+          <p className="mb-4 text-sm text-gray-500">{copy.updated}</p>
+        </section>
+
+        <section className="rounded-lg bg-gray-50 p-6">
+          <h2 className="mb-4 text-xl font-semibold text-black">
+            {copy.contentsTitle}
+          </h2>
+          <ol className={`list-decimal space-y-2 ps-6 ${copy.contentsClassName}`}>
+            {copy.contents.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="text-blue-600 hover:underline"
+                  onClick={() => scrollToSection(sectionId(item.id))}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {copy.sections.map((section) => (
+          <section key={section.id} id={sectionId(section.id)}>
+            <h2 className="mb-4 text-2xl font-semibold text-black">
+              {section.title}
+            </h2>
+            {section.blocks.map((block, index) => {
+              if (block.type === "h3") {
+                return (
+                  <h3
+                    key={index}
+                    className={`mb-3 text-xl font-semibold text-black ${
+                      index === 0 ? "" : "mt-6"
+                    }`}
+                  >
+                    {block.text}
+                  </h3>
+                );
+              }
+              if (block.type === "ul") {
+                return (
+                  <ul key={index} className="mb-4 list-disc space-y-2 ps-6">
+                    {block.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                );
+              }
+              if (block.type === "contact") {
+                return (
+                  <div key={index} className="mb-4">
+                    <ContactBox emailLabel={copy.emailLabel} />
+                  </div>
+                );
+              }
+              return (
+                <p key={index} className="mb-4 last:mb-0">
+                  <Parts parts={block.parts} onInternalLink={onInternalLink} />
+                </p>
+              );
+            })}
+          </section>
+        ))}
+
+        <section className="mt-12">
+          <ContactBox title={copy.contactTitle} emailLabel={copy.emailLabel} />
+        </section>
+      </div>
+    </>
+  );
+}
+
 export default function LegalDocument({
   english,
   arabic,
@@ -117,88 +244,7 @@ export default function LegalDocument({
           dir={isArabic ? "rtl" : "ltr"}
           lang={isArabic ? "ar" : "en"}
         >
-          <h1 className="mb-8 text-4xl font-bold text-black">
-            <Title text={copy.title} />
-          </h1>
-
-          <div className="space-y-6 text-gray-700">
-            <section>
-              <p className="mb-4 text-sm text-gray-500">{copy.updated}</p>
-            </section>
-
-            <section className="rounded-lg bg-gray-50 p-6">
-              <h2 className="mb-4 text-xl font-semibold text-black">
-                {copy.contentsTitle}
-              </h2>
-              <ol
-                className={`list-decimal space-y-2 ps-6 ${copy.contentsClassName}`}
-              >
-                {copy.contents.map((item) => (
-                  <li key={item.id}>
-                    <a
-                      href={`#${item.id}`}
-                      className="text-blue-600 hover:underline"
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </section>
-
-            {copy.sections.map((section) => (
-              <section key={section.id} id={section.id}>
-                <h2 className="mb-4 text-2xl font-semibold text-black">
-                  {section.title}
-                </h2>
-                {section.blocks.map((block, index) => {
-                  if (block.type === "h3") {
-                    return (
-                      <h3
-                        key={index}
-                        className={`mb-3 text-xl font-semibold text-black ${
-                          index === 0 ? "" : "mt-6"
-                        }`}
-                      >
-                        {block.text}
-                      </h3>
-                    );
-                  }
-                  if (block.type === "ul") {
-                    return (
-                      <ul
-                        key={index}
-                        className="mb-4 list-disc space-y-2 ps-6"
-                      >
-                        {block.items.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    );
-                  }
-                  if (block.type === "contact") {
-                    return (
-                      <div key={index} className="mb-4">
-                        <ContactBox emailLabel={copy.emailLabel} />
-                      </div>
-                    );
-                  }
-                  return (
-                    <p key={index} className="mb-4 last:mb-0">
-                      <Parts parts={block.parts} />
-                    </p>
-                  );
-                })}
-              </section>
-            ))}
-
-            <section className="mt-12">
-              <ContactBox
-                title={copy.contactTitle}
-                emailLabel={copy.emailLabel}
-              />
-            </section>
-          </div>
+          <LegalArticle copy={copy} />
         </div>
       </div>
       <Footer />

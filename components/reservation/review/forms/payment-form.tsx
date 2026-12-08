@@ -1,10 +1,15 @@
+import LegalModal, {
+  LegalDocumentKind,
+} from "@/components/legal/legal-modal";
 import { getDeliveryFee } from "@/lib/delivery-fee";
 import { BILLING_COUNTRIES } from "@/lib/countries";
 import { useRentDetailsStore } from "@/store/reservation-store";
 import { PendingCheckout } from "@/store/pay-store";
+import useLanguageStore from "@/store/useLanguageStore";
 import { Checkbox, Stack, TextField, Typography } from "@mui/material";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useState } from "react";
 
 const HyperPayWidget = dynamic(
   () => import("@/components/reservation/review/payment/hyperpay-widget"),
@@ -84,6 +89,11 @@ export default function PaymentForm({
     totalProtectionPrice +
     getDeliveryFee(selected_bundle);
   const discountedPrice = totalPrice - totalPrice * 0.05;
+  const language = useLanguageStore((state) => state.language);
+  const isArabic = language === "ar";
+  const [legalDocument, setLegalDocument] = useState<LegalDocumentKind | null>(
+    null,
+  );
 
   return (
     <div className="rounded-lg bg-primary-variant-1 p-3 sm:p-5 md:rounded-none">
@@ -208,10 +218,39 @@ export default function PaymentForm({
                     id="agreement"
                     className="!h-fit !border-2 !bg-white !p-0"
                   />
-                  <label htmlFor="agreement" className="md:text-xs text-[8px] text-neutral-400">
-                    I acknowledge that I have read, understood and agree to Bridge
-                    Rent-A-Car Terms and Conditions and Privacy Policy
-                  </label>
+                  <p className="text-[8px] text-neutral-400 md:text-xs">
+                    <label htmlFor="agreement" className="cursor-pointer">
+                      {isArabic
+                        ? "أقر بأنني قرأت وفهمت وأوافق على "
+                        : "I acknowledge that I have read, understood and agree to Bridge Rent-A-Car "}
+                    </label>
+                    <button
+                      type="button"
+                      className="font-medium text-black underline"
+                      onClick={() => setLegalDocument("terms")}
+                    >
+                      {isArabic ? "الشروط والأحكام" : "Terms and Conditions"}
+                    </button>
+                    <label htmlFor="agreement" className="cursor-pointer">
+                      {isArabic ? " و" : " and "}
+                    </label>
+                    <button
+                      type="button"
+                      className="font-medium text-black underline"
+                      onClick={() => setLegalDocument("privacy")}
+                    >
+                      {isArabic ? "سياسة الخصوصية" : "Privacy Policy"}
+                    </button>
+                    {isArabic ? (
+                      <label htmlFor="agreement" className="cursor-pointer">
+                        {" "}
+                        الخاصة بـ{" "}
+                        <span dir="ltr" className="whitespace-nowrap">
+                          Bridge Rent-A-Car
+                        </span>
+                      </label>
+                    ) : null}
+                  </p>
                 </div>
                 {formik.errors["agreement"] && (
                   <Typography
@@ -322,6 +361,11 @@ export default function PaymentForm({
           </div>
         </div>
       </div>
+      <LegalModal
+        document={legalDocument}
+        onClose={() => setLegalDocument(null)}
+        onChange={setLegalDocument}
+      />
     </div>
   );
 }

@@ -28,6 +28,7 @@ import {
 } from "@/lib/booking-session";
 import type { PaymentLookup } from "@/lib/payment-history";
 import { BundleType } from "@/lib/enums";
+import useLanguageStore from "@/store/useLanguageStore";
 
 const emailRegex =
   /^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*@[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
@@ -307,14 +308,20 @@ export default function PaySection() {
     await formik.submitForm();
   };
 
+  const language = useLanguageStore((state) => state.language);
   const handleBeforeCardSubmit = useCallback(() => {
     if (!formik.values.agreement) {
-      formik.setFieldError("agreement", "You must agree to the terms");
+      formik.setFieldError(
+        "agreement",
+        language === "ar"
+          ? "يجب الموافقة على الشروط"
+          : "You must agree to the terms",
+      );
       return false;
     }
     if (checkout) saveBookingSnapshot(checkout, formik.values);
     return true;
-  }, [checkout, formik]);
+  }, [checkout, formik, language]);
 
   const cancelCheckout = useCallback((message?: string) => {
     clearBookingSnapshot();

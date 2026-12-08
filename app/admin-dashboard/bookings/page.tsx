@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Edit, Visibility } from "@mui/icons-material";
+import { Delete, Edit, Visibility } from "@mui/icons-material";
 import { DocumentViewer } from "@/components/admin/document-viewer";
 import type { BookingDetail, BookingSummary } from "@/lib/bookings";
 
@@ -126,6 +126,7 @@ export default function BookingsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState<BookingDetail | null>(null);
   const [readOnly, setReadOnly] = useState(true);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -195,6 +196,27 @@ export default function BookingsPage() {
       setError(loadError instanceof Error ? loadError.message : "Could not open this booking");
     } finally {
       setLoadingId(null);
+    }
+  };
+
+  const removeBooking = async () => {
+    if (!deleteId) return;
+    setSavingStatus(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/bookings/${deleteId}`, { method: "DELETE" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Could not delete the booking");
+      const next = bookings.filter((booking) => booking.bookingId !== deleteId);
+      setBookings(next);
+      if (selected?.bookingId === deleteId) setSelected(null);
+      const nextPages = Math.max(1, Math.ceil(next.length / rowsPerPage));
+      if (currentPage > nextPages) setCurrentPage(nextPages);
+      setDeleteId(null);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Could not delete the booking");
+    } finally {
+      setSavingStatus(false);
     }
   };
 
@@ -284,6 +306,14 @@ export default function BookingsPage() {
                     className="flex cursor-pointer items-center rounded-md bg-blue-600 p-1 text-white hover:bg-blue-700 disabled:opacity-60"
                   >
                     <Edit fontSize="small" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete booking"
+                    onClick={() => setDeleteId(booking.bookingId)}
+                    className="flex cursor-pointer items-center rounded-md bg-yellow-500 p-1 text-white hover:bg-yellow-600"
+                  >
+                    <Delete fontSize="small" />
                   </button>
                 </td>
               </tr>
@@ -541,6 +571,38 @@ export default function BookingsPage() {
           </div>
         </div>
       )}
+      {deleteId ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-50">
+          <div className="relative h-auto w-full max-w-md p-4">
+            <div className="relative rounded-lg bg-white p-6 text-center shadow">
+              <Delete
+                style={{ fontSize: "50px", color: "#9ca3af" }}
+                className="mx-auto mb-4"
+              />
+              <h3 className="mb-5 text-lg font-normal text-gray-500">
+                Are you sure you want to delete this item?
+              </h3>
+              <div className="flex justify-center space-x-4">
+                <button
+                  type="button"
+                  onClick={() => setDeleteId(null)}
+                  className="rounded-md bg-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void removeBooking()}
+                  disabled={savingStatus}
+                  className="rounded-md bg-red-500 px-4 py-2 text-sm text-white hover:bg-red-600 disabled:opacity-60"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {documentView && (
         <DocumentViewer
           label={documentView.label}

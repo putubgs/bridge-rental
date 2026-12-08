@@ -1,4 +1,4 @@
-import { query } from "@/lib/db";
+import { query, withTransaction } from "@/lib/db";
 import type { BillingSnapshot, ReservationSnapshot } from "@/lib/payment-history";
 
 export type BookingPaymentMethod = "card" | "pay_later";
@@ -171,6 +171,21 @@ export async function updateBookingPaymentStatus(id: string, status: BookingPaym
   );
   if (!updated.rows[0]) return null;
   return getBooking(id);
+}
+
+export async function deleteBooking(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
+  return withTransaction(async (sql) => {
+    const existing = await sql(
+      `SELECT booking_id FROM "BookingHistory" WHERE booking_id = $1`,
+      [id],
+    );
+    if (!existing.rows[0]) return false;
+    await sql(`DELETE FROM "BookingAdditionalServices" WHERE booking_id = $1`, [id]);
+    await sql(`DELETE FROM "PaymentHistory" WHERE booking_id = $1`, [id]);
+    const removed = await sql(`DELETE FROM "BookingHistory" WHERE booking_id = $1`, [id]);
+    return (removed.rowCount ?? 0) > 0;
+  });
 }
 
 export async function getBooking(id: string) {

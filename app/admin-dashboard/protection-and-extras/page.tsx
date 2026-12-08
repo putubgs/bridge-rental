@@ -120,6 +120,13 @@ export default function ProtectionAndExtras() {
             </tr>
           </thead>
           <tbody>
+            {currentData.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-16 text-center text-gray-500">
+                  No protection or extras yet. Add an offer and it will appear here.
+                </td>
+              </tr>
+            ) : null}
             {currentData.map((offer: any) => (
               <tr
                 key={offer.id}

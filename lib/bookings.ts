@@ -126,14 +126,27 @@ export async function insertBooking(input: {
   return bookingId;
 }
 
-export async function listBookings() {
+export async function listBookings(name = "") {
+  const term = name.trim().slice(0, 100);
+  const values: string[] = [];
+  let where = "";
+  if (term) {
+    values.push(`%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`);
+    where = `WHERE (
+      customer_firstname ILIKE $1 ESCAPE '\\'
+      OR customer_lastname ILIKE $1 ESCAPE '\\'
+      OR (customer_firstname || ' ' || customer_lastname) ILIKE $1 ESCAPE '\\'
+    )`;
+  }
   const result = await query(
     `SELECT booking_id, customer_firstname, customer_lastname, customer_email,
             customer_phone_number, selected_car_model, selected_pricing_tier,
             delivery_location, return_location, delivery_datetime, return_datetime,
             total_price, discount, payment_method, payment_status, created_at
      FROM "BookingHistory"
+     ${where}
      ORDER BY created_at DESC`,
+    values,
   );
   return result.rows.map((row) => ({
     bookingId: String(row.booking_id),

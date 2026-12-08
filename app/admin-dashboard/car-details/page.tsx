@@ -121,6 +121,13 @@ export default function CarDetails() {
             </tr>
           </thead>
           <tbody>
+            {currentData.length === 0 ? (
+              <tr>
+                <td colSpan={10} className="px-6 py-16 text-center text-gray-500">
+                  No cars yet. Add a car and it will appear here.
+                </td>
+              </tr>
+            ) : null}
             {currentData.map((car) => (
               <tr
                 key={car.car_id}

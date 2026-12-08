@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Delete, Edit, Visibility } from "@mui/icons-material";
 import DashboardLoading from "@/components/admin/dashboard-loading";
 import { DocumentViewer } from "@/components/admin/document-viewer";
@@ -134,18 +134,33 @@ export default function BookingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [documentView, setDocumentView] = useState<{ label: string; src: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
   const rowsPerPage = 10;
+
+  const fetchBookings = async (name: string) => {
+    const params = new URLSearchParams();
+    if (name) params.set("name", name);
+    const queryString = params.toString();
+    const response = await fetch(
+      queryString ? `/api/bookings?${queryString}` : "/api/bookings",
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.error ?? "Could not load bookings");
+      return;
+    }
+    setError(null);
+    setBookings(data);
+    setActiveQuery(name);
+    setCurrentPage(1);
+  };
 
   useEffect(() => {
     const load = async () => {
       try {
-        const response = await fetch("/api/bookings");
-        const data = await response.json();
-        if (!response.ok) {
-          setError(data.error ?? "Could not load bookings");
-          return;
-        }
-        setBookings(data);
+        await fetchBookings("");
       } catch {
         setError("Could not load bookings");
       } finally {
@@ -154,6 +169,19 @@ export default function BookingsPage() {
     };
     void load();
   }, []);
+
+  const submitSearch = async (event: FormEvent) => {
+    event.preventDefault();
+    setSearching(true);
+    setError(null);
+    try {
+      await fetchBookings(query.trim());
+    } catch {
+      setError("Could not load bookings");
+    } finally {
+      setSearching(false);
+    }
+  };
 
   const totalPages = Math.max(1, Math.ceil(bookings.length / rowsPerPage));
   const currentData = bookings.slice(
@@ -234,8 +262,25 @@ export default function BookingsPage() {
 
   return (
     <div className="flex h-full flex-col gap-8 overflow-y-auto bg-[#F9F9F9] p-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="text-[24px]">Booking History</div>
+        <form className="flex items-center gap-2" onSubmit={(event) => void submitSearch(event)}>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by name"
+            aria-label="Search by name"
+            className="w-64 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+          />
+          <button
+            type="submit"
+            disabled={searching}
+            className="rounded-md bg-[#5E8EFF] px-3 py-2 text-sm text-white hover:bg-blue-600 disabled:opacity-60"
+          >
+            Search
+          </button>
+        </form>
       </div>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
@@ -268,7 +313,24 @@ export default function BookingsPage() {
             </tr>
           </thead>
           <tbody>
-            {currentData.map((booking) => (
+            {searching ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-16 text-center text-gray-500">
+                  Searching…
+                </td>
+              </tr>
+            ) : null}
+            {!searching && currentData.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-16 text-center text-gray-500">
+                  {activeQuery
+                    ? `No bookings found for "${activeQuery}".`
+                    : "No bookings yet. Card payments and pay-later reservations will appear here."}
+                </td>
+              </tr>
+            ) : null}
+            {!searching &&
+              currentData.map((booking) => (
               <tr
                 key={booking.bookingId}
                 className="border-b bg-white dark:border-gray-700 dark:bg-gray-800"

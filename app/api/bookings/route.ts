@@ -5,13 +5,14 @@ import { databaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await requireAdmin())) return unauthorized();
   if (!databaseConfigured()) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
   try {
-    return NextResponse.json(await listBookings());
+    const name = new URL(request.url).searchParams.get("name") ?? "";
+    return NextResponse.json(await listBookings(name));
   } catch (error) {
     console.error("Booking list failed", error);
     return NextResponse.json({ error: "Could not load bookings" }, { status: 500 });

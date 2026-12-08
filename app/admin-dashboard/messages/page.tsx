@@ -154,6 +154,13 @@ export default function CustomerMessagesPage() {
             </tr>
           </thead>
           <tbody>
+            {currentData.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-6 py-16 text-center text-gray-500">
+                  No customer messages yet. Messages sent from the contact page will appear here.
+                </td>
+              </tr>
+            ) : null}
             {currentData.map((item) => (
               <tr
                 key={item.id}

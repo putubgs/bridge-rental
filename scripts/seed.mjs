@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import pg from "pg";
@@ -27,7 +28,7 @@ const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
 const client = new pg.Client({ connectionString });
 await client.connect();
 
-const seeded = { cars: 0, offers: 0 };
+const seeded = { cars: 0, offers: 0, admins: 0 };
 
 try {
   await client.query("BEGIN");
@@ -88,6 +89,23 @@ try {
     }
   }
 
+  const adminEmail = "admin@bridgerentalcar.com";
+  const adminPassword = "XZFNFLxSWZf_";
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(adminPassword, salt, 64).toString("hex");
+  const storedPassword = `scrypt$${salt}$${hash}`;
+  const updatedAdmin = await client.query(
+    `UPDATE "Admin" SET password = $2 WHERE lower(email) = lower($1)`,
+    [adminEmail, storedPassword],
+  );
+  if (updatedAdmin.rowCount === 0) {
+    await client.query(`INSERT INTO "Admin" (email, password) VALUES ($1, $2)`, [
+      adminEmail,
+      storedPassword,
+    ]);
+  }
+  seeded.admins = 1;
+
   await client.query("COMMIT");
 } catch (error) {
   await client.query("ROLLBACK");
@@ -97,7 +115,8 @@ try {
 const check = await client.query(`
   SELECT
     (SELECT count(*) FROM "CarModel")::int AS cars,
-    (SELECT count(*) FROM "AdditionalOffers")::int AS offers
+    (SELECT count(*) FROM "AdditionalOffers")::int AS offers,
+    (SELECT count(*) FROM "Admin")::int AS admins
 `);
 await client.end();
 console.log(JSON.stringify({ inserted: seeded, totals: check.rows[0] }));

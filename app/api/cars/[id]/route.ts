@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdmin, unauthorized } from "@/lib/admin-guard";
 import { deleteCar, getCar, updateCar } from "@/lib/catalog";
 import { databaseConfigured } from "@/lib/db";
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 type Context = { params: { id: string } };
 
 export async function GET(_request: Request, { params }: Context) {
+  if (!(await requireAdmin())) return unauthorized();
   if (!databaseConfigured()) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
@@ -21,6 +23,7 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 export async function PUT(request: Request, { params }: Context) {
+  if (!(await requireAdmin())) return unauthorized();
   if (!databaseConfigured()) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
@@ -36,6 +39,7 @@ export async function PUT(request: Request, { params }: Context) {
 }
 
 export async function DELETE(_request: Request, { params }: Context) {
+  if (!(await requireAdmin())) return unauthorized();
   if (!databaseConfigured()) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }

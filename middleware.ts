@@ -1,9 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE, adminSessionSecret, readAdminSession } from "@/lib/admin-session";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isAuthenticated =
-    request.cookies.get("isAuthenticated")?.value === "true";
+  const token = request.cookies.get(ADMIN_COOKIE)?.value;
+  const secret = adminSessionSecret();
+  const isAuthenticated = Boolean(token && secret && (await readAdminSession(token, secret)));
 
   if (
     !isAuthenticated &&

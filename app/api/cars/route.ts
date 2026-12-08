@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdmin, unauthorized } from "@/lib/admin-guard";
 import { insertCar, listCars } from "@/lib/catalog";
 import { databaseConfigured } from "@/lib/db";
 
@@ -17,6 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await requireAdmin())) return unauthorized();
   if (!databaseConfigured()) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }

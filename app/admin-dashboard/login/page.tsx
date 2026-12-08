@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Cookies from "js-cookie";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import "./adminlogin.component.css";
@@ -10,21 +9,31 @@ import "./adminlogin.component.css";
 export default function AdminLogin() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const ADMIN_USERNAME = "admin";
-  const ADMIN_PASSWORD = "12345";
-
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      Cookies.set("isAuthenticated", "true", { expires: 1 });
+    setSubmitting(true);
+    setErrorMessage("");
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(data.error ?? "Invalid email or password.");
+        return;
+      }
       router.push("/admin-dashboard/car-details");
-    } else {
-      setErrorMessage("Invalid username or password.");
+    } catch {
+      setErrorMessage("Could not sign in.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -44,16 +53,16 @@ export default function AdminLogin() {
               )}
               <div>
                 <label className="mb-2 block text-sm text-gray-800">
-                  Username
+                  Email
                 </label>
                 <input
-                  name="username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full rounded-md border border-gray-300 px-4 py-3 text-sm text-gray-800 outline-none"
-                  placeholder="Enter username"
+                  placeholder="Enter email"
                 />
               </div>
 
@@ -87,9 +96,10 @@ export default function AdminLogin() {
               <div className="!mt-8">
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-[#5E8EFF] px-4 py-3 text-sm tracking-wide text-white hover:bg-blue-700 focus:outline-none"
+                  disabled={submitting}
+                  className="w-full rounded-lg bg-[#5E8EFF] px-4 py-3 text-sm tracking-wide text-white hover:bg-blue-700 focus:outline-none disabled:opacity-60"
                 >
-                  Login
+                  {submitting ? "Signing in…" : "Login"}
                 </button>
               </div>
             </form>

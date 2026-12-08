@@ -27,9 +27,10 @@ export const privacyEnglish: LegalCopy = {
     { id: "section-5", label: "Passport, identity document, and driving license" },
     { id: "section-6", label: "Card payment" },
     { id: "section-7", label: "Booking email" },
-    { id: "section-8", label: "How long a booking is kept" },
-    { id: "section-9", label: "Asking about your data" },
-    { id: "section-10", label: "Changes to this policy" },
+    { id: "section-8", label: "Customer messages" },
+    { id: "section-9", label: "How long a booking is kept" },
+    { id: "section-10", label: "Asking about your data" },
+    { id: "section-11", label: "Changes to this policy" },
   ],
   sections: [
     {
@@ -39,7 +40,7 @@ export const privacyEnglish: LegalCopy = {
         {
           type: "p",
           parts: [
-            "This notice is for people who visit bridgerentalcar.com and for people who submit a car reservation. Bridge Rent-A-Car uses the details of a reservation to rent a car and to contact the guest about that rental.",
+            "This notice is for people who visit bridgerentalcar.com, for people who submit a car reservation, and for people who send a message from the contact page. Bridge Rent-A-Car uses the details of a reservation to rent a car and to contact the guest about that rental.",
           ],
         },
         {
@@ -150,7 +151,25 @@ export const privacyEnglish: LegalCopy = {
     },
     {
       id: "section-8",
-      title: "8. How long a booking is kept",
+      title: "8. Customer messages",
+      blocks: [
+        {
+          type: "p",
+          parts: [
+            "The contact page asks for a message and an email address. Bridge stores that message so it can be read and answered.",
+          ],
+        },
+        {
+          type: "p",
+          parts: [
+            "Only an admin who has signed in can read, change, or delete a customer message. A guest cannot open the list of messages. A message remains until an admin deletes it.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "section-9",
+      title: "9. How long a booking is kept",
       blocks: [
         {
           type: "p",
@@ -161,8 +180,8 @@ export const privacyEnglish: LegalCopy = {
       ],
     },
     {
-      id: "section-9",
-      title: "9. Asking about your data",
+      id: "section-10",
+      title: "10. Asking about your data",
       blocks: [
         {
           type: "p",
@@ -175,8 +194,8 @@ export const privacyEnglish: LegalCopy = {
       ],
     },
     {
-      id: "section-10",
-      title: "10. Changes to this policy",
+      id: "section-11",
+      title: "11. Changes to this policy",
       blocks: [
         {
           type: "p",
@@ -204,9 +223,10 @@ export const privacyArabic: LegalCopy = {
     { id: "section-5", label: "جواز السفر ووثيقة الهوية ورخصة القيادة" },
     { id: "section-6", label: "الدفع بالبطاقة" },
     { id: "section-7", label: "رسالة الحجز" },
-    { id: "section-8", label: "مدة الاحتفاظ بالحجز" },
-    { id: "section-9", label: "الاستفسار عن بياناتك" },
-    { id: "section-10", label: "التغييرات على هذه السياسة" },
+    { id: "section-8", label: "رسائل العملاء" },
+    { id: "section-9", label: "مدة الاحتفاظ بالحجز" },
+    { id: "section-10", label: "الاستفسار عن بياناتك" },
+    { id: "section-11", label: "التغييرات على هذه السياسة" },
   ],
   sections: [
     {
@@ -216,7 +236,7 @@ export const privacyArabic: LegalCopy = {
         {
           type: "p",
           parts: [
-            "هذا الإشعار للأشخاص الذين يزورون bridgerentalcar.com وللأشخاص الذين يرسلون حجز سيارة. تستخدم Bridge Rent-A-Car تفاصيل الحجز لتأجير سيارة وللتواصل مع الضيف بشأن ذلك الإيجار.",
+            "هذا الإشعار للأشخاص الذين يزورون bridgerentalcar.com وللأشخاص الذين يرسلون حجز سيارة وللأشخاص الذين يرسلون رسالة من صفحة التواصل. تستخدم Bridge Rent-A-Car تفاصيل الحجز لتأجير سيارة وللتواصل مع الضيف بشأن ذلك الإيجار.",
           ],
         },
         {
@@ -327,7 +347,25 @@ export const privacyArabic: LegalCopy = {
     },
     {
       id: "section-8",
-      title: "8. مدة الاحتفاظ بالحجز",
+      title: "8. رسائل العملاء",
+      blocks: [
+        {
+          type: "p",
+          parts: [
+            "تطلب صفحة التواصل رسالة وعنوان بريد إلكتروني. تحفظ Bridge هذه الرسالة حتى يمكن قراءتها والرد عليها.",
+          ],
+        },
+        {
+          type: "p",
+          parts: [
+            "لا يمكن قراءة رسالة العميل أو تغييرها أو حذفها إلا لمسؤول سجّل الدخول. لا يستطيع الضيف فتح قائمة الرسائل. تبقى الرسالة إلى أن يحذفها المسؤول.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "section-9",
+      title: "9. مدة الاحتفاظ بالحجز",
       blocks: [
         {
           type: "p",
@@ -336,8 +374,8 @@ export const privacyArabic: LegalCopy = {
       ],
     },
     {
-      id: "section-9",
-      title: "9. الاستفسار عن بياناتك",
+      id: "section-10",
+      title: "10. الاستفسار عن بياناتك",
       blocks: [
         {
           type: "p",
@@ -350,8 +388,8 @@ export const privacyArabic: LegalCopy = {
       ],
     },
     {
-      id: "section-10",
-      title: "10. التغييرات على هذه السياسة",
+      id: "section-11",
+      title: "11. التغييرات على هذه السياسة",
       blocks: [
         {
           type: "p",

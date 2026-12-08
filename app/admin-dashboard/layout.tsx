@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
+import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 
 export default function AdminLayout({
@@ -140,6 +141,40 @@ export default function AdminLayout({
               }`}
             >
               Bookings
+            </p>
+          </div>
+
+          <div
+            onClick={() => router.push("/admin-dashboard/messages")}
+            className={`flex cursor-pointer items-center gap-3 rounded-md p-2 ${
+              isActive("/admin-dashboard/messages")
+                ? "bg-[#5E8EFF] text-white"
+                : "hover:outline hover:outline-2 hover:outline-gray-300"
+            }`}
+          >
+            <div
+              className={`rounded-md p-1 ${
+                isActive("/admin-dashboard/messages")
+                  ? "bg-white"
+                  : "bg-[#F5F5F5]"
+              }`}
+            >
+              <MailOutlineIcon
+                sx={{
+                  color: isActive("/admin-dashboard/messages")
+                    ? "#5E8EFF"
+                    : "#9A9A9A",
+                }}
+              />
+            </div>
+            <p
+              className={`whitespace-nowrap ${
+                isActive("/admin-dashboard/messages")
+                  ? "text-white"
+                  : "text-[#707070]"
+              }`}
+            >
+              Messages
             </p>
           </div>
         </div>

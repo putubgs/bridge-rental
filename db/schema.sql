@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS "Admin" (
   CONSTRAINT admin_email_unique UNIQUE (email)
 );
 
+CREATE TABLE IF NOT EXISTS "CustomerMessage" (
+  message_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email varchar(255) NOT NULL,
+  message text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS "PaymentHistory" (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   merchant_transaction_id text NOT NULL UNIQUE,

@@ -53,36 +53,36 @@ export function DocumentViewer({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0B1614]/80 p-4 md:p-8"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-50 p-4 md:p-8"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`${label} PDF`}
-        className="flex h-[min(920px,92vh)] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] bg-[#1B2422] shadow-2xl"
+        className="flex h-[min(920px,92vh)] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3 text-white">
+        <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3 text-gray-900">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{pdfFileName(label)}</p>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-[#8BD6C8]">Page 1 of 1</p>
+            <p className="truncate text-sm font-medium">{pdfFileName(label)}</p>
+            <p className="text-xs text-gray-500">Page 1 of 1</p>
           </div>
-          <div className="flex items-center rounded-full bg-white/10 p-1">
+          <div className="flex items-center rounded-md border border-gray-300">
             <button
               type="button"
               aria-label="Zoom out"
               onClick={() => stepZoom(-1)}
-              className="rounded-full p-2 hover:bg-white/10"
+              className="rounded-l-md p-2 text-gray-700 hover:bg-gray-100"
             >
               <MinusIcon size={16} />
             </button>
-            <span className="w-14 text-center text-xs font-semibold">{Math.round(zoom * 100)}%</span>
+            <span className="w-14 text-center text-xs font-medium text-gray-700">{Math.round(zoom * 100)}%</span>
             <button
               type="button"
               aria-label="Zoom in"
               onClick={() => stepZoom(1)}
-              className="rounded-full p-2 hover:bg-white/10"
+              className="rounded-r-md p-2 text-gray-700 hover:bg-gray-100"
             >
               <PlusIcon size={16} />
             </button>
@@ -90,7 +90,7 @@ export function DocumentViewer({
           <button
             type="button"
             onClick={() => setZoom(1)}
-            className="rounded-full bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20"
+            className="rounded-md bg-gray-300 px-3 py-2 text-xs text-gray-700 hover:bg-gray-400"
           >
             Fit
           </button>
@@ -98,7 +98,7 @@ export function DocumentViewer({
             type="button"
             onClick={() => void download()}
             disabled={downloading}
-            className="inline-flex items-center gap-2 rounded-full bg-[#8BD6C8] px-4 py-2 text-xs font-semibold text-[#12312C] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-[#5E8EFF] px-4 py-2 text-xs text-white hover:bg-blue-600 disabled:opacity-60"
           >
             <DownloadIcon size={14} />
             {downloading ? "Preparing…" : "Download"}
@@ -107,28 +107,28 @@ export function DocumentViewer({
             type="button"
             aria-label="Close document"
             onClick={onClose}
-            className="rounded-full bg-white/10 p-2 hover:bg-white/20"
+            className="rounded-md p-2 text-gray-700 hover:bg-gray-100"
           >
             <XIcon size={16} />
           </button>
         </header>
 
         <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-28 shrink-0 flex-col gap-3 border-r border-white/10 bg-[#141C1A] p-3 md:flex">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-[#8BD6C8]">Pages</p>
-            <div className="overflow-hidden rounded-lg border-2 border-[#8BD6C8] bg-white">
+          <aside className="hidden w-28 shrink-0 flex-col gap-3 border-r border-gray-200 bg-white p-3 md:flex">
+            <p className="text-xs uppercase text-gray-500">Pages</p>
+            <div className="overflow-hidden rounded-md border-2 border-[#5E8EFF] bg-white">
               {isImage ? (
                 <img src={src} alt="" className="h-28 w-full object-cover object-top" />
               ) : (
-                <div className="flex h-28 items-center justify-center text-[10px] text-[#24584E]">PDF</div>
+                <div className="flex h-28 items-center justify-center text-[10px] text-gray-500">PDF</div>
               )}
             </div>
-            <p className="text-center text-[11px] text-[#D5EBE6]">1</p>
+            <p className="text-center text-xs text-gray-500">1</p>
           </aside>
 
-          <div className="min-w-0 flex-1 overflow-auto bg-[#3E4A47] px-6 py-8">
+          <div className="min-w-0 flex-1 overflow-auto bg-[#F9F9F9] px-6 py-8">
             <div
-              className="mx-auto bg-white shadow-[0_24px_60px_rgba(0,0,0,0.35)]"
+              className="mx-auto bg-white shadow-md"
               style={{ width: pageWidth }}
             >
               {isImage ? (
@@ -150,7 +150,7 @@ export function DocumentViewer({
           </div>
         </div>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-2 text-[11px] text-[#D5EBE6]">
+        <footer className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-2 text-xs text-gray-500">
           <span>{downloadError ?? "Scroll to move around the page. Esc closes the viewer."}</span>
           <span>1 / 1</span>
         </footer>

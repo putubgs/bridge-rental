@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { Edit, Visibility } from "@mui/icons-material";
 import { DocumentViewer } from "@/components/admin/document-viewer";
 import type { BookingDetail, BookingSummary } from "@/lib/bookings";
 
@@ -91,7 +92,7 @@ function DocumentPreview({
 }) {
   if (!src) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#D5E4E0] p-4 text-sm text-[#7A8A86]">
+      <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500">
         {label} was not uploaded.
       </div>
     );
@@ -101,20 +102,20 @@ function DocumentPreview({
     <button
       type="button"
       onClick={() => onOpen(label, src)}
-      className="group w-full overflow-hidden rounded-2xl border border-[#E4EEEB] bg-white text-left transition hover:-translate-y-0.5 hover:border-[#8BD6C8] hover:shadow-md"
+      className="w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left hover:border-[#5E8EFF]"
     >
-      <div className="h-40 bg-[#F3F7F6]">
+      <div className="h-40 bg-[#F9F9F9]">
         {isImage ? (
           <img src={src} alt="" className="h-full w-full object-contain" />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-[#24584E]">
+          <div className="flex h-full items-center justify-center text-sm text-gray-500">
             PDF attached
           </div>
         )}
       </div>
       <span className="flex items-center justify-between px-3 py-2">
-        <span className="text-xs text-[#5E726C]">{label}</span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0E6B57]">PDF</span>
+        <span className="text-xs text-gray-500">{label}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5E8EFF]">PDF</span>
       </span>
     </button>
   );
@@ -122,12 +123,15 @@ function DocumentPreview({
 
 export default function BookingsPage() {
   const [bookings, setBookings] = useState<BookingSummary[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState<BookingDetail | null>(null);
+  const [readOnly, setReadOnly] = useState(true);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [documentView, setDocumentView] = useState<{ label: string; src: string } | null>(null);
+  const rowsPerPage = 10;
 
   useEffect(() => {
     const load = async () => {
@@ -142,14 +146,10 @@ export default function BookingsPage() {
     void load();
   }, []);
 
-  const counts = useMemo(
-    () => ({
-      total: bookings.length,
-      card: bookings.filter((booking) => booking.paymentStatus === "succeeded").length,
-      later: bookings.filter((booking) => booking.paymentStatus === "pending").length,
-      cancelled: bookings.filter((booking) => booking.paymentStatus === "cancelled").length,
-    }),
-    [bookings],
+  const totalPages = Math.max(1, Math.ceil(bookings.length / rowsPerPage));
+  const currentData = bookings.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage,
   );
 
   const changeStatus = async (status: BookingSummary["paymentStatus"]) => {
@@ -181,8 +181,9 @@ export default function BookingsPage() {
     }
   };
 
-  const openBooking = async (bookingId: string) => {
+  const openBooking = async (bookingId: string, viewing: boolean) => {
     setLoadingId(bookingId);
+    setReadOnly(viewing);
     setStatusError(null);
     setError(null);
     try {
@@ -200,192 +201,260 @@ export default function BookingsPage() {
   const guestAge = selected ? ageYears(selected.dateOfBirth) : null;
 
   return (
-    <div className="h-full overflow-y-auto bg-[#F3F7F6] p-8">
-      <div className="overflow-hidden rounded-[28px] bg-[#12312C] text-white shadow-sm">
-        <div className="flex flex-wrap items-end justify-between gap-6 px-8 py-7">
-          <div>
-            <p className="text-xs uppercase tracking-[0.28em] text-[#8BD6C8]">
-              Bridge ledger
-            </p>
-            <h1 className="mt-2 font-poppins text-4xl font-semibold">Booking history</h1>
-            <p className="mt-2 max-w-xl text-sm text-[#D5EBE6]">
-              Every confirmed card payment and every pay-later reservation. Open a row for the full trip.
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              ["All trips", counts.total],
-              ["Succeeded", counts.card],
-              ["Pay later", counts.later],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-24 rounded-2xl bg-white/10 px-4 py-3">
-                <p className="text-[11px] uppercase tracking-wider text-[#B7DDD4]">{label}</p>
-                <p className="text-2xl font-semibold">{value}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+    <div className="flex h-full flex-col gap-8 overflow-y-auto bg-[#F9F9F9] p-8">
+      <div className="flex items-center justify-between">
+        <div className="text-[24px]">Booking History</div>
       </div>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#FDE2E1] px-4 py-3 text-sm text-[#9F2D2D]">{error}</p>
-      )}
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <div className="mt-6 overflow-x-auto rounded-[28px] border border-[#E1EBE8] bg-white shadow-sm">
-        <table className="w-full min-w-[920px] text-left text-sm">
-          <thead className="bg-[#F7FBFA] text-[11px] uppercase tracking-[0.16em] text-[#6D817C]">
+      <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
+        <table className="w-full text-left text-sm text-gray-500 dark:text-gray-400">
+          <thead className="border-b bg-white text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-400">
             <tr>
-              <th className="px-5 py-4">Guest</th>
-              <th className="px-5 py-4">Journey</th>
-              <th className="px-5 py-4">Vehicle</th>
-              <th className="px-5 py-4">Due</th>
-              <th className="px-5 py-4">Payment method</th>
-              <th className="px-5 py-4">Payment status</th>
+              <th scope="col" className="px-6 py-3">
+                Guest
+              </th>
+              <th scope="col" className="px-6 py-3">
+                Delivery
+              </th>
+              <th scope="col" className="px-6 py-3">
+                Vehicle
+              </th>
+              <th scope="col" className="px-6 py-3">
+                Due
+              </th>
+              <th scope="col" className="px-6 py-3">
+                Payment method
+              </th>
+              <th scope="col" className="px-6 py-3">
+                Payment status
+              </th>
+              <th scope="col" className="px-6 py-3">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>
-            {bookings.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-5 py-16 text-center text-[#7A8A86]">
-                  No bookings yet. A card payment or a pay-later reservation will appear here.
-                </td>
-              </tr>
-            )}
-            {bookings.map((booking) => (
+            {currentData.map((booking) => (
               <tr
                 key={booking.bookingId}
-                onClick={() => void openBooking(booking.bookingId)}
-                className="cursor-pointer border-t border-[#EEF4F2] transition hover:bg-[#F3FBFA]"
+                className="border-b bg-white dark:border-gray-700 dark:bg-gray-800"
               >
-                <td className="px-5 py-4">
-                  <p className="font-semibold text-[#16332E]">{booking.customerName}</p>
-                  <p className="text-xs text-[#7A8A86]">{booking.email}</p>
+                <td className="px-6 py-4">
+                  <p className="whitespace-nowrap font-medium text-gray-900 dark:text-white">
+                    {booking.customerName}
+                  </p>
+                  <p className="text-xs">{booking.email}</p>
                 </td>
-                <td className="px-5 py-4 text-[#24584E]">
+                <td className="whitespace-nowrap px-6 py-4">
                   <p>{when(booking.deliveryAt)}</p>
-                  <p className="text-xs text-[#7A8A86]">{booking.deliveryLocation}</p>
+                  <p className="text-xs">{booking.deliveryLocation}</p>
                 </td>
-                <td className="px-5 py-4">
-                  <p className="font-medium text-[#16332E]">{booking.carModel || "—"}</p>
-                  <p className="text-xs text-[#7A8A86]">{booking.pricingTier || "—"}</p>
+                <td className="px-6 py-4">
+                  <p className="whitespace-nowrap font-medium text-gray-900 dark:text-white">
+                    {booking.carModel || "—"}
+                  </p>
+                  <p className="text-xs">{booking.pricingTier || "—"}</p>
                 </td>
-                <td className="px-5 py-4 font-semibold text-[#16332E]">
+                <td className="whitespace-nowrap px-6 py-4">
                   {money(booking.totalPrice - booking.discount)}
                 </td>
-                <td className="px-5 py-4 text-[#24584E]">
+                <td className="whitespace-nowrap px-6 py-4">
                   {methodLabel[booking.paymentMethod]}
                 </td>
-                <td className="px-5 py-4">
-                  {loadingId === booking.bookingId ? (
-                    <span className="text-xs text-[#7A8A86]">Opening…</span>
-                  ) : (
-                    <StatusPill status={booking.paymentStatus} />
-                  )}
+                <td className="whitespace-nowrap px-6 py-4">
+                  <StatusPill status={booking.paymentStatus} />
+                </td>
+                <td className="flex gap-2 px-6 py-4">
+                  <button
+                    type="button"
+                    aria-label="View booking"
+                    disabled={loadingId === booking.bookingId}
+                    onClick={() => void openBooking(booking.bookingId, true)}
+                    className="flex cursor-pointer items-center rounded-md bg-gray-600 p-1 text-white hover:bg-gray-700 disabled:opacity-60"
+                  >
+                    <Visibility fontSize="small" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Edit booking"
+                    disabled={loadingId === booking.bookingId}
+                    onClick={() => void openBooking(booking.bookingId, false)}
+                    className="flex cursor-pointer items-center rounded-md bg-blue-600 p-1 text-white hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    <Edit fontSize="small" />
+                  </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {counts.cancelled > 0 && (
-        <p className="mt-3 text-xs text-[#7A8A86]">{counts.cancelled} cancelled</p>
-      )}
+      <div className="flex w-full justify-center">
+        <nav aria-label="Page navigation example">
+          <ul className="flex h-10 items-center -space-x-px text-base">
+            <li>
+              <button
+                onClick={() => setCurrentPage(currentPage > 1 ? currentPage - 1 : 1)}
+                disabled={currentPage === 1}
+                className={`flex h-10 items-center justify-center rounded-s-lg border border-gray-300 bg-white px-4 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white ${
+                  currentPage === 1 ? "cursor-not-allowed opacity-50" : ""
+                }`}
+              >
+                <span className="sr-only">Previous</span>
+                <svg
+                  className="h-3 w-3 rtl:rotate-180"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 6 10"
+                >
+                  <path
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M5 1 1 5l4 4"
+                  />
+                </svg>
+              </button>
+            </li>
+            {Array.from({ length: totalPages }).map((_, index) => (
+              <li key={index}>
+                <button
+                  onClick={() => setCurrentPage(index + 1)}
+                  className={`flex h-10 w-10 items-center justify-center border ${
+                    currentPage === index + 1
+                      ? "border-blue-300 bg-blue-50 text-blue-600"
+                      : "border-gray-300 bg-white text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                  } dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white`}
+                >
+                  {index + 1}
+                </button>
+              </li>
+            ))}
+            <li>
+              <button
+                onClick={() =>
+                  setCurrentPage(currentPage < totalPages ? currentPage + 1 : totalPages)
+                }
+                disabled={currentPage === totalPages}
+                className={`flex h-10 items-center justify-center rounded-e-lg border border-gray-300 bg-white px-4 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white ${
+                  currentPage === totalPages ? "cursor-not-allowed opacity-50" : ""
+                }`}
+              >
+                <span className="sr-only">Next</span>
+                <svg
+                  className="h-3 w-3 rtl:rotate-180"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 6 10"
+                >
+                  <path
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="m1 9 4-4-4-4"
+                  />
+                </svg>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E2420]/55 p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
           onClick={() => setSelected(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-[32px] bg-[#F7FBFA] shadow-2xl"
+            className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-lg bg-white shadow"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-6 bg-[#12312C] px-8 py-6 text-white">
+            <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-[#8BD6C8]">
-                  {selected.bookingId}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <h2 className="text-3xl font-semibold">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg text-gray-900">
                     {selected.firstName} {selected.lastName}
                   </h2>
                   {guestAge !== null && (
-                    <span className="rounded-full bg-[#8BD6C8] px-3 py-1 text-sm font-semibold text-[#12312C]">
+                    <span className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-700">
                       {ageLabel(guestAge)}
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-[#D5EBE6]">
+                <p className="mt-1 text-sm text-gray-500">
                   {selected.email} · {selected.phone}
                 </p>
-                <p className="mt-1 text-sm text-[#D5EBE6]">
-                  <span className="text-[#8BD6C8]">Date of birth</span> {birthDate(selected.dateOfBirth)}
+                <p className="mt-1 text-sm text-gray-500">
+                  Date of birth {birthDate(selected.dateOfBirth)}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-full bg-white/10 px-4 py-2 text-sm"
+                className="rounded-md bg-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-400"
               >
                 Close
               </button>
             </div>
 
-            <div className="grid gap-5 p-6 md:grid-cols-[1.2fr_0.8fr]">
-              <div className="space-y-5">
-                <section className="rounded-3xl bg-white p-5">
-                  <p className="text-xs uppercase tracking-[0.18em] text-[#6D817C]">Itinerary</p>
+            <div className="grid gap-4 bg-[#F9F9F9] p-6 md:grid-cols-[1.2fr_0.8fr]">
+              <div className="space-y-4">
+                <section className="rounded-lg border border-gray-200 bg-white p-5">
+                  <p className="text-xs uppercase text-gray-700">Itinerary</p>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <div>
-                      <p className="text-xs text-[#7A8A86]">Delivery</p>
-                      <p className="font-semibold text-[#16332E]">{when(selected.deliveryAt)}</p>
-                      <p className="text-sm text-[#24584E]">{selected.deliveryLocation}</p>
+                      <p className="text-xs text-gray-500">Delivery</p>
+                      <p className="font-medium text-gray-900">{when(selected.deliveryAt)}</p>
+                      <p className="text-sm text-gray-500">{selected.deliveryLocation}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-[#7A8A86]">Return</p>
-                      <p className="font-semibold text-[#16332E]">{when(selected.returnAt)}</p>
-                      <p className="text-sm text-[#24584E]">{selected.returnLocation}</p>
+                      <p className="text-xs text-gray-500">Return</p>
+                      <p className="font-medium text-gray-900">{when(selected.returnAt)}</p>
+                      <p className="text-sm text-gray-500">{selected.returnLocation}</p>
                     </div>
                   </div>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <span className="rounded-full bg-[#E7F7F3] px-3 py-1 text-xs font-semibold text-[#0E6B57]">
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <span className="rounded-md bg-[#EEF3FF] px-3 py-1 text-xs font-medium text-[#5E8EFF]">
                       {selected.carModel || "Vehicle not set"}
                     </span>
-                    <span className="rounded-full bg-[#F3F7F6] px-3 py-1 text-xs text-[#24584E]">
+                    <span className="rounded-md bg-gray-100 px-3 py-1 text-xs text-gray-700">
                       {selected.pricingTier || "No bundle"}
                     </span>
                   </div>
                 </section>
 
-                <section className="rounded-3xl bg-white p-5">
-                  <p className="text-xs uppercase tracking-[0.18em] text-[#6D817C]">
-                    Protection and extras
-                  </p>
+                <section className="rounded-lg border border-gray-200 bg-white p-5">
+                  <p className="text-xs uppercase text-gray-700">Protection and extras</p>
                   <div className="mt-4 space-y-3">
                     {selected.services.length === 0 && (
-                      <p className="text-sm text-[#7A8A86]">No extras were added.</p>
+                      <p className="text-sm text-gray-500">No extras were added.</p>
                     )}
                     {selected.services.map((service) => (
                       <div
                         key={service.additionalServiceId}
-                        className="flex items-start justify-between gap-4 rounded-2xl bg-[#F7FBFA] px-4 py-3"
+                        className="flex items-start justify-between gap-4 rounded-md border border-gray-200 bg-[#F9F9F9] px-4 py-3"
                       >
                         <div>
-                          <p className="font-semibold text-[#16332E]">{service.name}</p>
-                          <p className="text-xs text-[#7A8A86]">
+                          <p className="font-medium text-gray-900">{service.name}</p>
+                          <p className="text-xs text-gray-500">
                             {service.serviceType} · {service.quantity} × {money(service.pricePerDay)} / day
                           </p>
                           {service.description && (
-                            <p className="mt-1 text-sm text-[#24584E]">{service.description}</p>
+                            <p className="mt-1 text-sm text-gray-500">{service.description}</p>
                           )}
                         </div>
-                        <p className="font-semibold text-[#16332E]">{money(service.totalPrice)}</p>
+                        <p className="font-medium text-gray-900">{money(service.totalPrice)}</p>
                       </div>
                     ))}
                   </div>
                 </section>
 
-                <section className="rounded-3xl bg-white p-5">
-                  <p className="text-xs uppercase tracking-[0.18em] text-[#6D817C]">Documents</p>
+                <section className="rounded-lg border border-gray-200 bg-white p-5">
+                  <p className="text-xs uppercase text-gray-700">Documents</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <DocumentPreview
                       label="Passport or ID"
@@ -401,65 +470,71 @@ export default function BookingsPage() {
                 </section>
               </div>
 
-              <div className="space-y-5">
-                <section className="rounded-3xl bg-white p-5">
-                  <p className="text-xs uppercase tracking-[0.18em] text-[#6D817C]">Payment method</p>
-                  <p className="mt-3 text-lg font-semibold text-[#16332E]">
+              <div className="space-y-4">
+                <section className="rounded-lg border border-gray-200 bg-white p-5">
+                  <p className="text-xs uppercase text-gray-700">Payment method</p>
+                  <p className="mt-3 text-sm font-medium text-gray-900">
                     {methodLabel[selected.paymentMethod]}
                   </p>
                 </section>
 
-                <section className="rounded-3xl bg-[#12312C] p-5 text-white">
+                <section className="rounded-lg border border-gray-200 bg-white p-5">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs uppercase tracking-[0.18em] text-[#8BD6C8]">Payment</p>
+                    <p className="text-xs uppercase text-gray-700">Payment</p>
                     <StatusPill status={selected.paymentStatus} />
                   </div>
-                  <div className="mt-5 space-y-2 text-sm text-[#D5EBE6]">
+                  <div className="mt-4 space-y-2 text-sm text-gray-700">
                     <div className="flex items-center justify-between">
                       <span>Subtotal</span>
                       <span>{money(selected.totalPrice)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[#8BD6C8]">
+                    <div className="flex items-center justify-between">
                       <span>Discount</span>
                       <span>
                         {selected.discount > 0 ? `−${money(selected.discount)}` : money(0)}
                       </span>
                     </div>
                   </div>
-                  <div className="mt-4 border-t border-white/15 pt-4">
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-[#8BD6C8]">Total due</p>
-                    <p className="mt-1 text-3xl font-semibold">
+                  <div className="mt-4 border-t border-gray-200 pt-4">
+                    <p className="text-xs uppercase text-gray-500">Total due</p>
+                    <p className="mt-1 text-2xl font-semibold text-gray-900">
                       {money(selected.totalPrice - selected.discount)}
                     </p>
                   </div>
-                  <div className="mt-5 grid grid-cols-3 gap-2">
-                    {(Object.keys(statusLabel) as BookingSummary["paymentStatus"][]).map(
-                      (status) => {
-                        const active = selected.paymentStatus === status;
-                        return (
-                          <button
-                            key={status}
-                            type="button"
-                            disabled={savingStatus}
-                            onClick={() => void changeStatus(status)}
-                            className={`rounded-2xl px-2 py-2 text-xs font-semibold transition ${
-                              active
-                                ? "bg-white text-[#12312C]"
-                                : "bg-white/10 text-[#D5EBE6] hover:bg-white/20"
-                            }`}
-                          >
-                            {statusLabel[status]}
-                          </button>
-                        );
-                      },
-                    )}
-                  </div>
-                  <p className="mt-3 text-xs text-[#B7DDD4]">
-                    {savingStatus
-                      ? "Saving the status…"
-                      : "You can change this status at any time, including after a successful card payment."}
-                  </p>
-                  {statusError && <p className="mt-2 text-xs text-[#F7C1BE]">{statusError}</p>}
+                  {readOnly ? null : (
+                    <>
+                      <div className="mt-5 grid grid-cols-3 gap-2">
+                        {(Object.keys(statusLabel) as BookingSummary["paymentStatus"][]).map(
+                          (status) => {
+                            const active = selected.paymentStatus === status;
+                            return (
+                              <button
+                                key={status}
+                                type="button"
+                                disabled={savingStatus}
+                                onClick={() => void changeStatus(status)}
+                                className={`rounded-md px-2 py-2 text-xs font-medium ${
+                                  active
+                                    ? "bg-[#5E8EFF] text-white"
+                                    : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                                }`}
+                              >
+                                {statusLabel[status]}
+                              </button>
+                            );
+                          },
+                        )}
+                      </div>
+                      <p className="mt-3 text-xs text-gray-500">
+                        {savingStatus
+                          ? "Saving the status…"
+                          : "You can change this status at any time, including after a successful card payment."}
+                      </p>
+                    </>
+                  )}
+                  {statusError ? (
+                    <p className="mt-2 text-sm text-red-600">{statusError}</p>
+                  ) : null}
                 </section>
               </div>
             </div>

@@ -111,5 +111,5 @@ export async function deleteCustomerMessage(id: string) {
     `DELETE FROM "CustomerMessage" WHERE message_id = $1`,
     [id],
   );
-  return result.rowCount > 0;
+  return (result.rowCount ?? 0) > 0;
 }

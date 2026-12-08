@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CheckCircle, Cancel, Edit, Delete, Visibility } from "@mui/icons-material";
+import DashboardLoading from "@/components/admin/dashboard-loading";
 
 interface AdditionalOffer {
   id: string;
@@ -18,6 +19,7 @@ export default function ProtectionAndExtras() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const rowsPerPage = 10;
 
   useEffect(() => {
@@ -33,6 +35,8 @@ export default function ProtectionAndExtras() {
         setData(additionalOffers || []);
       } catch (error) {
         console.error("Unexpected error:", error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -81,8 +85,10 @@ export default function ProtectionAndExtras() {
     setCurrentPage(page);
   };
 
+  if (loading) return <DashboardLoading />;
+
   return (
-    <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">
+    <div className="flex h-full flex-col gap-8 overflow-y-auto bg-[#F9F9F9] p-8">
       <div className="flex items-center justify-between">
         <div className="text-[24px]">Protection and Extra Settings</div>
         <div

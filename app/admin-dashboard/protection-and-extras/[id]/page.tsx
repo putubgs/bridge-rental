@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { imageField } from "@/lib/data-url";
+import DashboardLoading from "@/components/admin/dashboard-loading";
 import ProtectionExtraForm from "@/components/admin-dashboard/protection-and-extras/pe-crud-form";
 
 export default function EditOffer() {
@@ -94,9 +95,7 @@ export default function EditOffer() {
     }
   };
 
-  if (loading) {
-    return <div>Loading...</div>;
-  }
+  if (loading) return <DashboardLoading />;
 
   return (
     <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">

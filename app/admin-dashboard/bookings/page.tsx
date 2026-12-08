@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Delete, Edit, Visibility } from "@mui/icons-material";
+import DashboardLoading from "@/components/admin/dashboard-loading";
 import { DocumentViewer } from "@/components/admin/document-viewer";
 import type { BookingDetail, BookingSummary } from "@/lib/bookings";
 
@@ -132,17 +133,24 @@ export default function BookingsPage() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [documentView, setDocumentView] = useState<{ label: string; src: string } | null>(null);
+  const [loading, setLoading] = useState(true);
   const rowsPerPage = 10;
 
   useEffect(() => {
     const load = async () => {
-      const response = await fetch("/api/bookings");
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error ?? "Could not load bookings");
-        return;
+      try {
+        const response = await fetch("/api/bookings");
+        const data = await response.json();
+        if (!response.ok) {
+          setError(data.error ?? "Could not load bookings");
+          return;
+        }
+        setBookings(data);
+      } catch {
+        setError("Could not load bookings");
+      } finally {
+        setLoading(false);
       }
-      setBookings(data);
     };
     void load();
   }, []);
@@ -221,6 +229,8 @@ export default function BookingsPage() {
   };
 
   const guestAge = selected ? ageYears(selected.dateOfBirth) : null;
+
+  if (loading) return <DashboardLoading />;
 
   return (
     <div className="flex h-full flex-col gap-8 overflow-y-auto bg-[#F9F9F9] p-8">

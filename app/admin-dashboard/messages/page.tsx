@@ -1,5 +1,6 @@
 "use client";
 
+import DashboardLoading from "@/components/admin/dashboard-loading";
 import type { CustomerMessage } from "@/lib/customer-messages";
 import { Delete, Edit, Visibility } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
@@ -29,21 +30,26 @@ export default function CustomerMessagesPage() {
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const rowsPerPage = 10;
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/customer-messages");
-    if (response.status === 401) {
-      router.replace("/admin-dashboard/login");
-      return;
+    try {
+      const response = await fetch("/api/customer-messages");
+      if (response.status === 401) {
+        router.replace("/admin-dashboard/login");
+        return;
+      }
+      if (!response.ok) {
+        setLoadError("Could not load messages");
+        return;
+      }
+      const data = (await response.json()) as CustomerMessage[];
+      setMessages(data);
+      setLoadError("");
+    } finally {
+      setLoading(false);
     }
-    if (!response.ok) {
-      setLoadError("Could not load messages");
-      return;
-    }
-    const data = (await response.json()) as CustomerMessage[];
-    setMessages(data);
-    setLoadError("");
   }, [router]);
 
   useEffect(() => {
@@ -119,8 +125,10 @@ export default function CustomerMessagesPage() {
     if (currentPage > nextPages) setCurrentPage(nextPages);
   };
 
+  if (loading) return <DashboardLoading />;
+
   return (
-    <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">
+    <div className="flex h-full flex-col gap-8 overflow-y-auto bg-[#F9F9F9] p-8">
       <div className="flex items-center justify-between">
         <div className="text-[24px]">Customer Messages</div>
       </div>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CheckCircle, Cancel, Edit, Delete, Visibility } from "@mui/icons-material";
+import DashboardLoading from "@/components/admin/dashboard-loading";
 import { useCarStore } from "@/store/car-store";
 
 export default function CarDetails() {
@@ -10,15 +11,20 @@ export default function CarDetails() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const rowsPerPage = 10;
 
   const { carModels, fetchCars } = useCarStore();
 
   useEffect(() => {
-    if (carModels.length === 0) {
-      fetchCars();
-    }
-  }, [carModels, fetchCars]);
+    let active = true;
+    fetchCars().finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchCars]);
 
   const totalPages = Math.ceil(carModels.length / rowsPerPage);
 
@@ -65,8 +71,10 @@ export default function CarDetails() {
     setCurrentPage(page);
   };
 
+  if (loading) return <DashboardLoading />;
+
   return (
-    <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">
+    <div className="flex h-full flex-col gap-8 overflow-y-auto bg-[#F9F9F9] p-8">
       <div className="flex items-center justify-between">
         <div className="text-[24px]">Car Prices and Info Settings</div>
         <div

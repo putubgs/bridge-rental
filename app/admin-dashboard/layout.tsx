@@ -180,7 +180,7 @@ export default function AdminLayout({
         </div>
       </div>
 
-      <div className="flex w-full flex-col">
+      <div className="flex min-h-0 w-full flex-1 flex-col">
         <div className="flex w-full border-b">
           <div className="w-full border-r"></div>
           <div
@@ -197,7 +197,7 @@ export default function AdminLayout({
             <p className="text-[#707070] group-hover:text-red-500">Logout</p>
           </div>
         </div>
-        {children}
+        <div className="min-h-0 flex-1">{children}</div>
       </div>
     </div>
   );

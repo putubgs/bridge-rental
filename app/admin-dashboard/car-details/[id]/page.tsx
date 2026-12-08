@@ -2,6 +2,7 @@
 
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
+import DashboardLoading from "@/components/admin/dashboard-loading";
 import CarForm from "@/components/admin-dashboard/car-details/car-crud-form";
 import { imageField } from "@/lib/data-url";
 import { useCarStore } from "@/store/car-store";
@@ -64,6 +65,7 @@ export default function EditCar() {
       setLoading(false);
     } catch (error) {
       console.error("Error fetching car data:", error);
+      setLoading(false);
     }
   };
 
@@ -104,9 +106,7 @@ export default function EditCar() {
   
   
 
-  if (loading) {
-    return <div>Loading...</div>;
-  }
+  if (loading) return <DashboardLoading />;
 
   return (
     <div className="flex h-full flex-col gap-8 bg-[#F9F9F9] p-8">

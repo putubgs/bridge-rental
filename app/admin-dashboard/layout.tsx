@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 
 export default function AdminLayout({
@@ -19,9 +20,8 @@ export default function AdminLayout({
     return pathname.startsWith(path);
   };
 
-  const handleLogout = () => {
-    document.cookie =
-      "isAuthenticated=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+  const handleLogout = async () => {
+    await fetch("/api/admin/logout", { method: "POST" });
     router.replace("/admin-dashboard/login");
   };
 
@@ -106,6 +106,40 @@ export default function AdminLayout({
               }`}
             >
               Protection and Extras
+            </p>
+          </div>
+
+          <div
+            onClick={() => router.push("/admin-dashboard/bookings")}
+            className={`flex cursor-pointer items-center gap-3 rounded-md p-2 ${
+              isActive("/admin-dashboard/bookings")
+                ? "bg-[#5E8EFF] text-white"
+                : "hover:outline hover:outline-2 hover:outline-gray-300"
+            }`}
+          >
+            <div
+              className={`rounded-md p-1 ${
+                isActive("/admin-dashboard/bookings")
+                  ? "bg-white"
+                  : "bg-[#F5F5F5]"
+              }`}
+            >
+              <MenuBookOutlinedIcon
+                sx={{
+                  color: isActive("/admin-dashboard/bookings")
+                    ? "#5E8EFF"
+                    : "#9A9A9A",
+                }}
+              />
+            </div>
+            <p
+              className={`whitespace-nowrap ${
+                isActive("/admin-dashboard/bookings")
+                  ? "text-white"
+                  : "text-[#707070]"
+              }`}
+            >
+              Bookings
             </p>
           </div>
         </div>

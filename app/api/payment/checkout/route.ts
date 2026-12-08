@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { isHyperPayTestMode } from "@/lib/hyperpay";
+import { recordPayment } from "@/lib/payment-history";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ interface CheckoutRequestBody {
     country: string;
     postcode: string;
   };
+  reservationData: unknown;
+  billingData: unknown;
 }
 
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
@@ -81,6 +84,18 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (!body.reservationData || typeof body.reservationData !== "object") {
+    return NextResponse.json(
+      { error: "The reservation snapshot is required" },
+      { status: 400 },
+    );
+  }
+  if (!body.billingData || typeof body.billingData !== "object") {
+    return NextResponse.json(
+      { error: "The billing snapshot is required" },
+      { status: 400 },
+    );
+  }
 
   const merchantTransactionId = `BR-${Date.now()}-${randomUUID().slice(0, 8)}`;
   const testMode = isHyperPayTestMode(baseUrl);
@@ -134,7 +149,32 @@ export async function POST(request: Request) {
       const message = parameterErrors.length
         ? parameterErrors.map((error) => `${error.name}: ${error.message}`).join(", ")
         : data?.result?.description ?? "Payment could not be started";
+      await recordPayment({
+        merchantTransactionId,
+        checkoutId: null,
+        reservationData: body.reservationData,
+        billingData: body.billingData,
+        amount: gatewayAmount,
+        status: "failed",
+      }).catch((error) => console.error("Payment history was not saved", error));
       return NextResponse.json({ error: message }, { status: 502 });
+    }
+
+    try {
+      await recordPayment({
+        merchantTransactionId,
+        checkoutId: data.id as string,
+        reservationData: body.reservationData,
+        billingData: body.billingData,
+        amount: gatewayAmount,
+        status: "pending",
+      });
+    } catch (error) {
+      console.error("Payment history was not saved", error);
+      return NextResponse.json(
+        { error: "Payment could not be saved. Please try again." },
+        { status: 500 },
+      );
     }
 
     return NextResponse.json({

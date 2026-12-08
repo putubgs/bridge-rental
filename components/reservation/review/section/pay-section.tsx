@@ -14,6 +14,8 @@ import {
   usePayStore,
 } from "@/store/pay-store";
 import { useRentDetailsStore } from "@/store/reservation-store";
+import { useCarStore } from "@/store/car-store";
+import { countDays } from "@/utils/utils";
 import InvoiceDownloadComponent, {
   captureInvoicePdf,
 } from "@/components/reservation/review/invoice/download-pdf";
@@ -24,7 +26,8 @@ import {
   clearBookingSnapshot,
   saveBookingSnapshot,
 } from "@/lib/booking-session";
-import type { HyperPayVerifiedPayment } from "@/lib/hyperpay";
+import type { PaymentLookup } from "@/lib/payment-history";
+import { BundleType } from "@/lib/enums";
 
 const emailRegex =
   /^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*@[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
@@ -60,6 +63,88 @@ const BILLING_FIELDS: { name: keyof PaymentFormValues; message: string }[] = [
 // React strict mode runs effects twice; a payment result must only be
 // verified once per redirect.
 const handledResourcePaths = new Set<string>();
+
+const tierLabels: Record<string, string> = {
+  [BundleType.bundle1]: "GRAB AND DRIVE",
+  [BundleType.bundle2]: "COMPLETE FEE RATE",
+  [BundleType.bundle3]: "PACKED TO THE BRIM",
+};
+
+function buildBookingBody(
+  values: PaymentFormValues,
+  subtotal: number,
+  discount: number,
+) {
+  const rent = useRentDetailsStore.getState();
+  const car = useCarStore
+    .getState()
+    .carModels.find((vehicle) => vehicle.car_id === rent.car_id);
+  const days = Math.max(
+    1,
+    countDays(
+      rent.deliveryDate,
+      rent.deliveryTime,
+      rent.returnDate,
+      rent.returnTime,
+    ),
+  );
+  const combine = (
+    date: typeof rent.deliveryDate,
+    time: typeof rent.deliveryTime,
+  ) =>
+    date && time
+      ? date.hour(time.hour()).minute(time.minute()).second(0).toISOString()
+      : null;
+  const catalog = [...rent.extras, ...rent.childrenExtras];
+  const line = (name: string, serviceType: string, quantity: number) => {
+    const offer = catalog.find((item) => item.offer_name === name);
+    const pricePerDay = Number(offer?.price ?? 0);
+    return {
+      id: offer?.id ?? null,
+      name,
+      description: offer?.description ?? null,
+      pricePerDay,
+      quantity,
+      serviceType,
+      totalPrice: Number((pricePerDay * quantity * days).toFixed(2)),
+    };
+  };
+
+  return {
+    reservationData: {
+      carModel: car?.car_model ?? "",
+      deliveryLocation: rent.deliveryLocation,
+      returnLocation: rent.returnLocation,
+      deliveryAt: combine(rent.deliveryDate, rent.deliveryTime),
+      returnAt: combine(rent.returnDate, rent.returnTime),
+      pricingTier: rent.selected_bundle
+        ? tierLabels[rent.selected_bundle] ?? rent.selected_bundle
+        : null,
+      subtotal,
+      discount,
+      services: [
+        ...(rent.selected_protection
+          ? [line(rent.selected_protection, "Protection", 1)]
+          : []),
+        ...rent.selected_extras.map((name) => line(name, "Extras", 1)),
+        ...rent.selected_children_extras.map((name) =>
+          line(name, "Extras", rent.childrenSeatsQuantity[name] || 1),
+        ),
+      ],
+    },
+    billingData: {
+      firstName: values.firstName,
+      lastName: values.lastName,
+      email: values.email,
+      phone: values.phoneNumber,
+      dateOfBirth: values.dateOfBirth
+        ? values.dateOfBirth.format("YYYY-MM-DD")
+        : null,
+      idDocument: values.idDocument,
+      drivingLicense: values.drivingLicense,
+    },
+  };
+}
 
 export default function PaySection() {
   const savePayment = usePayStore((state) => state.savePayment);
@@ -109,7 +194,7 @@ export default function PaySection() {
       paymentMethod: "" as PaymentMethod,
     },
     validationSchema: validationSchema,
-    onSubmit: (values) => {
+    onSubmit: async (values) => {
       savePayment({
         ...values,
         cardLast4: "",
@@ -117,6 +202,21 @@ export default function PaySection() {
         paymentReference: "",
       });
       if (values.paymentMethod === PaymentMethod.PAYLATER) {
+        try {
+          const response = await fetch("/api/bookings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(buildBookingBody(values, totalPrice, 0)),
+          });
+          const saved = await response.json();
+          if (!response.ok) {
+            setPaymentError(saved.error ?? "The booking could not be saved.");
+            return;
+          }
+        } catch {
+          setPaymentError("Network error. Please try again.");
+          return;
+        }
         setEmailRequest({
           outcome: "pay_later",
           paymentMethod: "PAY LATER",
@@ -156,6 +256,11 @@ export default function PaySection() {
 
     setIsStartingPayment(true);
     try {
+      const snapshots = buildBookingBody(
+        values,
+        totalPrice,
+        Number((totalPrice - Number(payNowAmount)).toFixed(2)),
+      );
       const response = await fetch("/api/payment/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -173,6 +278,7 @@ export default function PaySection() {
             country: values.billingCountry,
             postcode: values.billingPostcode,
           },
+          ...snapshots,
         }),
       });
       const data = await response.json();
@@ -229,37 +335,27 @@ export default function PaySection() {
 
     const verify = async () => {
       try {
-        const response = await fetch(
-          `/api/payment/status?resourcePath=${encodeURIComponent(resourcePath)}`,
-        );
-
-        const payment: HyperPayVerifiedPayment & { error?: string } =
-          await response.json();
-
-        if (
-          payment.outcome !== "success" &&
-          payment.outcome !== "pending" &&
-          payment.outcome !== "failed"
-        ) {
+        let payment: PaymentLookup & { error?: string } | null = null;
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          const response = await fetch(
+            `/api/payment/status?checkoutId=${encodeURIComponent(paidCheckout.checkoutId)}&resourcePath=${encodeURIComponent(resourcePath)}`,
+          );
+          payment = await response.json();
+          if (
+            payment?.status === "completed" ||
+            payment?.status === "failed" ||
+            payment?.status === "missing"
+          ) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        if (!payment) {
           setFailureMessage(
             "We could not confirm your payment. Please contact us before trying again.",
           );
           return;
         }
-
-        const charged = Number(payment.amount);
-        const expected = Number(paidCheckout.amount);
-        const amountMatches =
-          Number.isFinite(charged) &&
-          (Math.abs(charged - expected) < 0.02 ||
-            Math.abs(charged - Math.round(expected)) < 0.02);
-        const idMatches =
-          !payment.merchantTransactionId ||
-          payment.merchantTransactionId === paidCheckout.merchantTransactionId;
-        const matchesCheckout =
-          idMatches &&
-          amountMatches &&
-          (!payment.currency || payment.currency === "JOD");
 
         const customer = {
           firstName: formValues.firstName,
@@ -272,7 +368,7 @@ export default function PaySection() {
           ? `${payment.card.expiryMonth}/${expiryYear.slice(-2)}`
           : "";
 
-        if (payment.outcome === "success" && matchesCheckout) {
+        if (payment.status === "completed") {
           savePayment({
             ...formValues,
             paymentMethod: PaymentMethod.PAYNOW,
@@ -294,7 +390,10 @@ export default function PaySection() {
           });
           clearBookingSnapshot();
           setIsSuccessDialogOpen(true);
-        } else if (payment.outcome === "pending") {
+        } else if (
+          payment.status === "pending" ||
+          payment.status === "processing"
+        ) {
           savePayment({
             ...formValues,
             paymentMethod: PaymentMethod.PAYNOW,
@@ -342,11 +441,7 @@ export default function PaySection() {
           });
           clearBookingSnapshot();
           setFailureMessage(
-            payment.outcome === "success"
-              ? "We could not match this payment to your booking. Please contact us and quote reference " +
-                  paidCheckout.merchantTransactionId +
-                  "."
-              : `${payment.description ?? payment.error ?? "Your card was declined."} Please try again or use another card.`,
+            `${payment.description || payment.error || "Your card was declined."} Please try again or use another card.`,
           );
         }
       } catch {

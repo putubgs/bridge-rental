@@ -106,10 +106,10 @@ export default function Footer() {
         <div className="flex items-center justify-center gap-5 border-t border-neutral-300 pt-5 text-[10px] text-neutral-500 md:text-sm lg:flex-row lg:justify-between lg:border-neutral-700">
           <p>© {new Date().getFullYear()} Bridge Rental Car.</p>
           <div className="flex gap-5">
-            <Link href={"/"} className="hover:underline">
+            <Link href={"/terms-of-service"} className="hover:underline">
               {isRTL ? "شروط الخدمة" : "Terms of Service"}
             </Link>
-            <Link href={"/"} className="hover:underline">
+            <Link href={"/privacy-policy"} className="hover:underline">
               {isRTL ? "سياسة الخصوصية" : "Privacy Policy"}
             </Link>
           </div>

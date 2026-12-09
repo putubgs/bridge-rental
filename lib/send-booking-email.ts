@@ -7,6 +7,7 @@ import PaymentFailedEmail, {
   paymentFailedText,
 } from "@/emails/PaymentFailedEmail";
 import { bookingIntro, bookingSubject } from "@/lib/booking-copy";
+import { recordEmailSnapshot } from "@/lib/email-snapshot";
 import { formatMoney, type PreparedBooking } from "@/lib/prepare-booking";
 
 const COPY_TO = "putubaguswidia@gmail.com";
@@ -15,28 +16,57 @@ export async function sendBookingEmail(
   booking: PreparedBooking,
   invoicePdf: string | null,
 ) {
+  const paymentFailed = booking.status === "failed";
+  const includeInvoice = Boolean(invoicePdf) && !paymentFailed;
+  const text = paymentFailed
+    ? paymentFailedText(booking.firstName)
+    : plainText(booking, includeInvoice);
+  const recipients = Array.from(
+    new Set(
+      [booking.customerEmail, COPY_TO].map((email) => email.trim().toLowerCase()),
+    ),
+  );
+
   const apiKey = process.env.SENDGRID_API_KEY;
   const fromEmail = process.env.SENDGRID_FROM_EMAIL;
   if (!apiKey || !fromEmail) {
+    await Promise.all(
+      recipients.map((recipient) =>
+        recordEmailSnapshot({
+          recipient,
+          category: booking.status,
+          status: "failed",
+          message: text,
+        }),
+      ),
+    );
     throw new Error("Email is not configured");
   }
 
   sgMail.setApiKey(apiKey);
 
-  const paymentFailed = booking.status === "failed";
-  const includeInvoice = Boolean(invoicePdf) && !paymentFailed;
-  const html = await render(
-    paymentFailed
-      ? PaymentFailedEmail({ firstName: booking.firstName })
-      : BookingEmail({ booking, includeInvoice }),
-  );
+  let html: string;
+  try {
+    html = await render(
+      paymentFailed
+        ? PaymentFailedEmail({ firstName: booking.firstName })
+        : BookingEmail({ booking, includeInvoice }),
+    );
+  } catch (error) {
+    await Promise.all(
+      recipients.map((recipient) =>
+        recordEmailSnapshot({
+          recipient,
+          category: booking.status,
+          status: "failed",
+          message: text,
+        }),
+      ),
+    );
+    throw error;
+  }
   const logo = fs.readFileSync(
     path.join(process.cwd(), "public/assets/img/brand-logo-email.png"),
-  );
-  const recipients = Array.from(
-    new Set(
-      [booking.customerEmail, COPY_TO].map((email) => email.trim().toLowerCase()),
-    ),
   );
 
   const inlineLogo = {
@@ -63,9 +93,7 @@ export async function sendBookingEmail(
         },
         subject: bookingSubject(booking.status, booking.reference),
         html,
-        text: paymentFailed
-          ? paymentFailedText(booking.firstName)
-          : plainText(booking, includeInvoice),
+        text,
         categories: ["bridge-booking", booking.status],
         headers: {
           "X-Entity-Ref-ID": booking.reference,
@@ -89,10 +117,22 @@ export async function sendBookingEmail(
         ],
       });
       sent.push(to);
+      await recordEmailSnapshot({
+        recipient: to,
+        category: booking.status,
+        status: "sent",
+        message: text,
+      });
     } catch (error) {
       const details = sendGridError(error);
       console.error(`Booking email failed for ${to}`, details.join("; ") || error);
       failed.push(to);
+      await recordEmailSnapshot({
+        recipient: to,
+        category: booking.status,
+        status: "failed",
+        message: text,
+      });
     }
   }
 

@@ -90,6 +90,20 @@ CREATE TABLE IF NOT EXISTS "CustomerMessage" (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS "AutomatedEmailSnapshot" (
+  snapshot_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipient varchar(255) NOT NULL,
+  category varchar(32) NOT NULL,
+  status varchar(16) NOT NULL,
+  message text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT automatedemailsnapshot_category_check CHECK (
+    category IN ('paid', 'pay_on_delivery', 'pending', 'review', 'failed')
+  ),
+  CONSTRAINT automatedemailsnapshot_status_check CHECK (status IN ('sent', 'failed'))
+);
+
 CREATE TABLE IF NOT EXISTS "PaymentHistory" (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   merchant_transaction_id text NOT NULL UNIQUE,

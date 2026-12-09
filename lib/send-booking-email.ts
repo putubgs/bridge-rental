@@ -36,7 +36,7 @@ export async function sendBookingEmail(
           recipient,
           category: booking.status,
           status: "failed",
-          message: text,
+          message: "Email is not configured",
         }),
       ),
     );
@@ -59,7 +59,7 @@ export async function sendBookingEmail(
           recipient,
           category: booking.status,
           status: "failed",
-          message: text,
+          message: failureMessage(error),
         }),
       ),
     );
@@ -81,7 +81,7 @@ export async function sendBookingEmail(
 
   for (const to of recipients) {
     try {
-      await sgMail.send({
+      const [response] = await sgMail.send({
         to,
         from: {
           name: process.env.SENDGRID_FROM_NAME || "Bridge Rent-A-Car",
@@ -121,7 +121,7 @@ export async function sendBookingEmail(
         recipient: to,
         category: booking.status,
         status: "sent",
-        message: text,
+        message: apiReturnMessage(response),
       });
     } catch (error) {
       const details = sendGridError(error);
@@ -131,12 +131,32 @@ export async function sendBookingEmail(
         recipient: to,
         category: booking.status,
         status: "failed",
-        message: text,
+        message: details.join("; ") || failureMessage(error),
       });
     }
   }
 
   return { sent, failed };
+}
+
+function apiReturnMessage(response: { statusCode?: number; body?: unknown } | undefined) {
+  const body = response?.body;
+  if (typeof body === "string" && body.trim()) return body.trim();
+  if (body && typeof body === "object") {
+    const record = body as { message?: unknown };
+    if (typeof record.message === "string" && record.message.trim()) {
+      return record.message.trim();
+    }
+  }
+  if (response?.statusCode) return String(response.statusCode);
+  return "Accepted";
+}
+
+function failureMessage(error: unknown) {
+  const details = sendGridError(error);
+  if (details.length) return details.join("; ");
+  if (error instanceof Error && error.message) return error.message;
+  return "The booking email could not be sent.";
 }
 
 function sendGridError(error: unknown) {
